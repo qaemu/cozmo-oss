@@ -12,7 +12,7 @@
   <a href="#instalación">Instalación</a> ·
   <a href="#primeros-pasos">Primeros pasos</a> ·
   <a href="#qué-tan-rápido-es">Velocidad</a> ·
-  <a href="#cronología">Cronología</a> ·
+  <a href="../docs/timeline_es.md">Cronología</a> ·
   <a href="../docs/engineering.md">Documentación</a>
 </p>
 
@@ -20,7 +20,26 @@ El Cozmo de Anki, revivido como asistente de voz en una Raspberry Pi. Decí "Cos
 quieras y te mira, responde en voz alta en alrededor de un segundo y muestra cómo se siente con sus ojos.
 
 
-## Qué puede hacer
+## Cómo funciona
+
+1. **Palabra de activación**: Vosk (modelo pequeño en español) con una gramática mínima,
+   "cosmo" más palabras parecidas que absorben falsas alarmas, escucha todo el tiempo en la Pi.
+2. **Escucha**: abre grandes los ojos, la conexión con Groq se abre en segundo plano y su cámara
+   (detector de caras YuNet) mueve su cabeza para seguir tu cara. La pregunta empieza tras 0,4 s
+   de habla y termina tras 1 s de silencio.
+3. **Comprensión**: el reconocimiento de voz de Google (es-AR) devuelve hasta tres versiones.
+4. **Respuesta**: GPT-OSS 120B en Groq, con su personalidad, los últimos minutos de charla y las
+   notas guardadas. Si pide buscar, la pregunta vuelve a salir con la búsqueda web de Groq.
+   "Qué hora es" se responde en la Pi, sin modelo.
+5. **Voz y emociones**: la palabra de ánimo de la respuesta se convierte en una de sus
+   expresiones; la voz de Google, un poco más aguda, suena en su parlante.
+
+Detalles (arquitectura, elección de tecnologías, los problemas de hardware resueltos con
+software, archivos y ajustes): [docs/engineering.md](../docs/engineering.md) (en inglés).
+
+Cómo se construyó, paso a paso: [docs/timeline_es.md](../docs/timeline_es.md).
+
+## Qué hace
 
 - **Responde preguntas** en voz alta, en español rioplatense, en alrededor de un segundo.
 - **Te mira**: encuentra tu cara con su cámara y te sigue mientras hablás.
@@ -46,6 +65,37 @@ Medido en la Pi con preguntas reales; cada respuesta deja una línea de tiempos 
 
 A lo largo del proyecto, el paso de la IA bajó de unos 30 s (primera versión) a 2,3 s, y a unos
 0,4 s después de pasar a Groq. Los tokens por pregunta bajaron de 1.000–1.200 a unos 500–800.
+
+## Limitaciones
+
+- **Necesita internet.** Se probó correr todo en la Pi: en una Raspberry Pi 3B+ (1 GB de RAM)
+  Whisper tardaba unos 40 s en transcribir una pregunta y Piper 12–30 s en decir una frase. Por
+  eso escuchar, responder y hablar se hacen en la nube; en la Pi corren solo la palabra de
+  activación, el seguimiento de caras y las animaciones.
+- **Los planes gratuitos tienen límites.** El plan gratuito de Groq permite unas 1.000 consultas
+  por día y 8.000 tokens por minuto. Una pregunta normal usa unos 500–800 tokens y una búsqueda
+  web 4.000–10.000, así que la pregunta siguiente a una búsqueda puede esperar unos segundos. El
+  reconocimiento de voz y la voz gratuitos de Google no publican cuotas y podrían cambiar o
+  volverse más lentos sin aviso.
+- **Elegir modelo es un compromiso.** Las primeras versiones usaban los modelos gratuitos de
+  opencode: unas 40 preguntas por día, y modelos que desaparecían sin aviso. En Groq, GPT-OSS 20B
+  era rápido pero daba respuestas tontas, Qwen 3.8 27B sonaba natural pero a veces no tenía
+  sentido, y GPT-OSS 120B fue el único que siempre tuvo sentido, con la misma velocidad. Solo los
+  modelos GPT-OSS pueden buscar en la web en Groq, así que las búsquedas usan GPT-OSS 20B.
+- **Las búsquedas web son caras.** La búsqueda de Groq siempre abre una página web completa, que
+  es la mayor parte de los tokens, y no hay forma de evitarlo. Se probaron titulares más baratos
+  traídos por la Pi, pero erraban mucho en datos como precios. Un servicio de búsqueda dedicado
+  sería más barato, pero necesita otra cuenta.
+- **Todavía puede equivocarse.** El modelo a veces lee mal o inventa. La hora la responde la Pi
+  misma, porque todos los modelos la decían mal.
+- **La memoria es corta.** Recuerda los últimos minutos de charla (se olvidan al reiniciar) y hasta
+  15 notas guardadas. Cada nota se envía con cada pregunta, así que cada una cuesta tokens.
+- **El robot tiene sus mañas.** No se puede leer la posición de su brazo (PyCozmo informa 0 mm) y
+  su motor queda duro. A veces se cae de su propio Wi-Fi: la Pi se reconecta en segundos, pero si
+  se apaga solo hay que despertarlo a mano.
+- **La palabra de activación está ajustada al español.** Palabras parecidas ("como", "cosas")
+  causaban falsas activaciones, así que "como" ya no lo despierta, y un "Cozmo" murmurado puede
+  pasar de largo.
 
 ## Instalación
 
@@ -137,57 +187,6 @@ El registro está en `~/cozmo.log`. Después de cambiar el código, cerrá solo 
   esperar unos segundos.
 - **En otros idiomas**, salvo que cambies las instrucciones, la voz y la palabra de activación.
 - **Para leer la posición de su brazo.** PyCozmo la informa siempre como 0 mm en este robot.
-
-## Cómo funciona
-
-1. **Palabra de activación**: Vosk (modelo pequeño en español) con una gramática mínima,
-   "cosmo" más palabras parecidas que absorben falsas alarmas, escucha todo el tiempo en la Pi.
-2. **Escucha**: abre grandes los ojos, la conexión con Groq se abre en segundo plano y su cámara
-   (detector de caras YuNet) mueve su cabeza para seguir tu cara. La pregunta empieza tras 0,4 s
-   de habla y termina tras 1 s de silencio.
-3. **Comprensión**: el reconocimiento de voz de Google (es-AR) devuelve hasta tres versiones.
-4. **Respuesta**: GPT-OSS 120B en Groq, con su personalidad, los últimos minutos de charla y las
-   notas guardadas. Si pide buscar, la pregunta vuelve a salir con la búsqueda web de Groq.
-   "Qué hora es" se responde en la Pi, sin modelo.
-5. **Voz y emociones**: la palabra de ánimo de la respuesta se convierte en una de sus
-   expresiones; la voz de Google, un poco más aguda, suena en su parlante.
-
-Detalles (arquitectura, elección de tecnologías, los problemas de hardware resueltos con
-software, archivos y ajustes): [docs/engineering.md](../docs/engineering.md) (en inglés).
-
-## Cronología
-
-1. **Prueba de concepto (semana 1).** Cozmo manejado desde una Mac, con opencode como IA. Pasó a
-   repartirse entre Mac y Pi, y después a **la Pi sola**, para no depender de ninguna computadora
-   personal prendida.
-2. **Oído.** Micrófono de webcam en la Pi, palabra de activación Vosk ajustada al "cosmo"
-   argentino.
-3. **Primera voz y pantalla.** Voz de espeak. El modelo dibujaba pixel art de 128×32 para cada
-   respuesta, reemplazado después por emoji, banderas y textos.
-4. **El bug de la voz muda.** Rastreado hasta los reenvíos de la imagen de pantalla 30 veces por
-   segundo y resuelto con el filtro de envíos.
-5. **Seguimiento de caras.** Los clasificadores Haar reemplazados por YuNet.
-6. **Mejor oído.** La transcripción solo con Vosk y Whisper (demasiado lento) reemplazados por el
-   reconocimiento de voz de Google.
-7. **Velocidad y confiabilidad.** Servicio de IA en segundo plano con precalentamiento, API HTTP
-   en lugar de línea de comandos (4,7 s → 2,3 s), vigilantes, reconexión automática.
-8. **Internet.** Una herramienta de búsqueda que se colgaba, después páginas de DuckDuckGo (16.000
-   tokens por búsqueda), después titulares de Google News traídos por la Pi (~300 tokens).
-9. **Sus propios ojos.** Las expresiones procedurales de PyCozmo, ajustadas para parecerse a su
-   app, transformándose de una cara a otra. Se quitaron imágenes y textos; sus ojos son su única
-   pantalla.
-10. **Una voz de verdad.** Se probaron Piper (demasiado lento) y MBROLA; se eligió Google TTS.
-11. **Personalidad.** Instrucciones con su historia (sabe que es un robot de Anki revivido), notas
-    de memoria, reacciones a que lo toquen.
-12. **Paso a Groq (23 nov).** Se quitó el intermediario opencode: de 2–3 s a ~0,6 s por respuesta,
-    menos de la mitad de tokens, ~25× la cuota gratuita. Modelo elegido con pruebas lado a lado
-    (GPT-OSS 20B → Qwen 3.8 → GPT-OSS 120B). Búsqueda web real con la herramienta de Groq.
-13. **Pulido.** Rueda de "pensando", miradas de reojo, animaciones de sueño con respiración,
-    frases fijas pregrabadas, reacciones humanas con memoria de corto plazo, reglas de dignidad,
-    palabras de ánimo en vez de emoji, un candado para que las animaciones nunca se pisen.
-14. **Mantenerlo despierto (5 dic).** La cabeza sigue tu cara mientras escucha, se quitaron las
-    falsas activaciones con "como", se desactivó el ahorro de energía del Wi-Fi, vigilante de
-    conexión cada 5 s.
 
 ## Créditos
 

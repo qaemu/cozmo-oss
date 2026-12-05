@@ -12,7 +12,7 @@
   <a href="#install">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-fast-is-it">Speed</a> ·
-  <a href="#timeline">Timeline</a> ·
+  <a href="docs/timeline.md">Timeline</a> ·
   <a href="docs/engineering.md">Docs</a>
 </p>
 
@@ -20,7 +20,26 @@ Anki's Cozmo, brought back as a voice assistant on a Raspberry Pi. Say "Cozmo", 
 looks at you, answers out loud in about a second and shows how he feels with his eyes.
 
 
-## What it can do
+## How it works
+
+1. **Wake word**: Vosk (small Spanish model) with a tiny grammar, "cozmo" plus look-alike decoys,
+   listens all the time on the Pi.
+2. **Listening**: his eyes open wide, the connection to Groq opens in the background, and his
+   camera (YuNet face detector) steers his head to follow your face. The question starts after
+   0.4 s of speech and ends after 1 s of silence.
+3. **Understanding**: Google speech recognition (es-AR) returns up to three guesses.
+4. **Answering**: GPT-OSS 120B on Groq, with his persona, the last few minutes of conversation
+   and saved notes. If it asks to search, the question goes again with Groq's browser search.
+   "What time is it" is answered on the Pi without a model.
+5. **Speaking and feeling**: the answer's mood word becomes one of his eye expressions; Google's
+   voice, pitched up a little, plays on his speaker.
+
+Details (architecture, technology choices, the hardware problems solved in software, files and
+settings): [docs/engineering.md](docs/engineering.md).
+
+How it was built, step by step: [docs/timeline.md](docs/timeline.md).
+
+## What it does
 
 - **Answers questions** out loud, in Argentine Spanish, in about a second.
 - **Looks at you**: finds your face with his camera and follows you while you talk.
@@ -46,6 +65,35 @@ Measured on the Pi with real questions; every answer logs a timing line like the
 
 Over the project, the AI step went from about 30 s (first version) to 2.3 s, and then to about
 0.4 s after moving to Groq. Tokens per question went from 1,000–1,200 to about 500–800.
+
+## Limitations
+
+- **It needs the internet.** Running everything on the Pi was tried: on a Raspberry Pi 3B+ (1 GB
+  of RAM) Whisper took about 40 s to transcribe one question and Piper 12–30 s to speak one
+  sentence. So hearing, answering and speaking run in the cloud; only the wake word, face
+  tracking and animations run on the Pi.
+- **Free tiers have limits.** Groq's free plan allows about 1,000 requests a day and 8,000 tokens a
+  minute. A normal question uses about 500–800 tokens and a web search 4,000–10,000, so the
+  question right after a search can wait a few seconds. Google's free speech recognition and
+  voice have no published quota and could change or slow down without notice.
+- **Choosing a model is a trade-off.** The first versions used opencode's free models: about 40
+  questions a day, and models that vanished without notice. On Groq, GPT-OSS 20B was fast but
+  gave dumb answers, Qwen 3.8 27B sounded natural but sometimes made no sense, and GPT-OSS 120B
+  was the only one that always made sense, at the same speed. Only GPT-OSS models can search the
+  web on Groq, so searches use GPT-OSS 20B.
+- **Web searches are expensive.** Groq's search always opens a full web page, which is most of the
+  tokens, and there is no setting to stop it. Cheaper headlines fetched by the Pi were tried, but
+  got facts like prices badly wrong. A dedicated search service would be cheaper but needs
+  another account.
+- **It can still be wrong.** The model sometimes misreads or invents. Times are answered by the
+  Pi itself, because every model kept saying them wrong.
+- **Memory is short.** He remembers the last few minutes of conversation (forgotten on restart)
+  and up to 15 saved notes. Every note is sent with every question, so each one costs tokens.
+- **The robot has quirks.** His lift position can't be read (PyCozmo reports 0 mm) and its motor
+  stays stiff. He sometimes drops off his own Wi-Fi: the Pi reconnects within seconds, but if he
+  switches himself off he has to be woken by hand.
+- **The wake word is tuned for Spanish.** Similar words ("como", "cosas") caused false wakes, so
+  "como" no longer wakes him, and a mumbled "Cozmo" can be missed.
 
 ## Install
 
@@ -135,53 +183,6 @@ The log is `~/cozmo.log`. After changing the code, kill only the Python process
   uses 4,000–10,000, so the question after a search may wait a few seconds.
 - **In languages other than Spanish**, unless you change the prompts, the voice and the wake word.
 - **To read his lift position.** PyCozmo reports it as 0 mm on this robot.
-
-## How it works
-
-1. **Wake word**: Vosk (small Spanish model) with a tiny grammar, "cozmo" plus look-alike decoys,
-   listens all the time on the Pi.
-2. **Listening**: his eyes open wide, the connection to Groq opens in the background, and his
-   camera (YuNet face detector) steers his head to follow your face. The question starts after
-   0.4 s of speech and ends after 1 s of silence.
-3. **Understanding**: Google speech recognition (es-AR) returns up to three guesses.
-4. **Answering**: GPT-OSS 120B on Groq, with his persona, the last few minutes of conversation
-   and saved notes. If it asks to search, the question goes again with Groq's browser search.
-   "What time is it" is answered on the Pi without a model.
-5. **Speaking and feeling**: the answer's mood word becomes one of his eye expressions; Google's
-   voice, pitched up a little, plays on his speaker.
-
-Details (architecture, technology choices, the hardware problems solved in software, files and
-settings): [docs/engineering.md](docs/engineering.md).
-
-## Timeline
-
-1. **Proof of concept (week 1).** Cozmo driven from a Mac, with opencode as the AI. Moved to a Mac +
-   Pi split, then to the **Pi alone**, so no personal computer has to stay on.
-2. **Hearing.** Webcam microphone on the Pi, Vosk wake word tuned for how Argentines say "Cozmo".
-3. **First voice and screen.** espeak voice. The model drew 128×32 pixel art for each answer,
-   later replaced by emoji, country flags and captions.
-4. **The silent-voice bug.** Traced to the 30-per-second screen resends and fixed with the send
-   filter.
-5. **Face tracking.** Haar cascades replaced by YuNet.
-6. **Better ears.** Vosk-only transcription and Whisper (too slow) replaced by Google speech
-   recognition.
-7. **Speed and reliability.** Background AI service with warm-up, HTTP API instead of a CLI
-   (4.7 s → 2.3 s), watchdogs, automatic reconnection.
-8. **Internet.** A web-search tool that hung, then DuckDuckGo pages (16,000 tokens per search),
-   then Pi-side Google News headlines (~300 tokens).
-9. **His own eyes.** PyCozmo's procedural expressions, reshaped to match his app, morphing between
-   faces. Pictures and captions removed; his eyes are his only display.
-10. **A real voice.** Piper (too slow) and MBROLA tried; Google TTS chosen.
-11. **Personality.** Backstory prompt (he knows he is a revived Anki robot), memory notes,
-    reactions to being handled.
-12. **Switch to Groq (Nov 23).** Removed the opencode middleman: 2–3 s → ~0.6 s per answer, less
-    than half the tokens, ~25× the free allowance. Model chosen by side-by-side tests (GPT-OSS
-    20B → Qwen 3.8 → GPT-OSS 120B). Real web search through Groq's browser tool.
-13. **Polish.** Spinning "thinking" wheel, idle glances, dozing and breathing sleep animations,
-    pre-recorded fixed lines, person-like reactions with short-term memory, dignity rules, mood
-    words instead of emoji, a lock so animations never draw over each other.
-14. **Staying awake (Dec 5).** Head follows your face while you listen, false wakes on "como"
-    removed, Wi-Fi power saving disabled, link watchdog every 5 s.
 
 ## Credits
 
