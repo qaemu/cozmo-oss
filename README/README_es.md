@@ -1,7 +1,8 @@
-<h1 align="center">
-  <img src="../docs/images/cozmo-oss-icon.png" alt="Cozmo with a knot on his screen" width="64" align="center">
-  cosmo-oss
-</h1>
+<p align="center">
+  <img src="../docs/images/cozmo-oss.png" alt="Cozmo con un nudo en su pantalla" width="480">
+</p>
+
+<h1 align="center">cosmo-oss</h1>
 
 <p align="center">
   El robot Cozmo de Anki, discontinuado, convertido en un asistente de voz con personalidad que habla en español y corre en una Raspberry Pi.
