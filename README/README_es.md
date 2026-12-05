@@ -9,11 +9,6 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/python-3.13-3776ab" alt="Python 3.13">
-  <a href="../LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-blue" alt="Licencia MIT"></a>
-</p>
-
-<p align="center">
   <a href="#instalación">Instalación</a> ·
   <a href="#primeros-pasos">Primeros pasos</a> ·
   <a href="#qué-tan-rápido-es">Velocidad</a> ·
