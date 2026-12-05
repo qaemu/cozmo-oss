@@ -1,0 +1,23 @@
+# Downloaded models and recorded voice lines (see the installation steps)
+models/
+# What Cozmo was told to remember: personal
+brain/memory.txt
+# Camera snapshots: they show people. Only pictures meant for the README go in docs/images/.
+*.png
+*.jpg
+!docs/images/*.png
+!docs/images/*.jpg
+__pycache__/
+*.pyc
+.venv/
+# Secrets: never commit keys, tokens or environment files
+.env
+.env.*
+*.env
+.groq_key
+*_key
+*.key
+*.pem
+*.p12
+secrets*
+credentials*
