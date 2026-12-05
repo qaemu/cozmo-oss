@@ -1,4 +1,7 @@
-<h1 align="center">cosmo-oss</h1>
+<h1 align="center">
+  <img src="../docs/images/cozmo-oss-icon.png" alt="Cozmo with a knot on his screen" width="64" align="center">
+  cosmo-oss
+</h1>
 
 <p align="center">
   El robot Cozmo de Anki, discontinuado, convertido en un asistente de voz con personalidad que habla en español y corre en una Raspberry Pi.
@@ -30,11 +33,6 @@ siente con sus propios ojos animados. Busca en la web cuando no sabe algo, recue
 pedís, protesta cuando lo levantás y se queda dormido cuando no le das bola. No hace falta dejar
 prendido ningún teléfono, app ni computadora.
 
-<p align="center">
-  <img src="../docs/images/cozmo-oss-front.png" alt="Cozmo de frente, con un logo de nudo en su pantalla dibujado con sus propias líneas azules" width="640">
-  <br>
-  <sub>La cara de Cozmo con el nudo de GPT-OSS en su pantalla, dibujado con las mismas líneas azules que sus ojos.</sub>
-</p>
 
 ## Qué tan rápido es
 

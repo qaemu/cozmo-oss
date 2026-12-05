@@ -1,4 +1,7 @@
-<h1 align="center">cosmo-oss</h1>
+<h1 align="center">
+  <img src="docs/images/cozmo-oss-icon.png" alt="Cozmo with a knot on his screen" width="64" align="center">
+  cosmo-oss
+</h1>
 
 <p align="center">
   Anki's discontinued Cozmo robot as a Spanish-speaking voice assistant with a personality, running on a Raspberry Pi.
@@ -29,11 +32,6 @@ screen), answers out loud in about a second and shows how he feels with his own 
 He searches the web when he doesn't know something, remembers what you tell him, protests when
 you pick him up and dozes off when you ignore him. No phone, app or computer has to stay on.
 
-<p align="center">
-  <img src="docs/images/cozmo-oss-front.png" alt="Cozmo seen from the front, his screen showing a knot logo drawn in his own blue scanlines" width="640">
-  <br>
-  <sub>Cozmo's face with the GPT-OSS knot on his screen, drawn in the same blue lines as his eyes.</sub>
-</p>
 
 ## How fast is it
 
