@@ -29,13 +29,11 @@ screen), answers out loud in about a second and shows how he feels with his own 
 He searches the web when he doesn't know something, remembers what you tell him, protests when
 you pick him up and dozes off when you ignore him. No phone, app or computer has to stay on.
 
-<!-- Hero picture: add a photo of Cozmo at docs/images/cozmo.jpg and uncomment this block.
 <p align="center">
-  <img src="docs/images/cozmo.jpg" alt="Cozmo on his charger, eyes on the camera, while the Raspberry Pi answers a question" width="700">
+  <img src="docs/images/cozmo-oss-front.png" alt="Cozmo seen from the front, his screen showing a knot logo drawn in his own blue scanlines" width="640">
   <br>
-  <sub>Cozmo listening to a question, his head tilted towards the speaker's face.</sub>
+  <sub>Cozmo's face with the GPT-OSS knot on his screen, drawn in the same blue lines as his eyes.</sub>
 </p>
--->
 
 ## How fast is it
 
@@ -195,7 +193,9 @@ Built on [PyCozmo](https://github.com/zayfod/pycozmo) by Kaloyan Tenchov, the op
 of Cozmo's protocol that makes this possible, and on [Vosk](https://alphacephei.com/vosk/),
 [OpenCV Zoo YuNet](https://github.com/opencv/opencv_zoo), [Groq](https://groq.com) and
 [gTTS](https://github.com/pndurette/gTTS). Cozmo was created by Anki; this project is not
-affiliated with Anki or Digital Dream Labs.
+affiliated with Anki or Digital Dream Labs. The picture at the top is an Anki product photo of
+Cozmo, edited to show a knot on his screen; the knot is OpenAI's logo, a trademark of OpenAI,
+which is not affiliated with this project either.
 
 ## License
 

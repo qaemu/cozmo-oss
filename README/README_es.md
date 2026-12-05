@@ -30,13 +30,11 @@ siente con sus propios ojos animados. Busca en la web cuando no sabe algo, recue
 pedís, protesta cuando lo levantás y se queda dormido cuando no le das bola. No hace falta dejar
 prendido ningún teléfono, app ni computadora.
 
-<!-- Foto principal: agregá una foto de Cozmo en docs/images/cozmo.jpg y descomentá este bloque.
 <p align="center">
-  <img src="../docs/images/cozmo.jpg" alt="Cozmo en su cargador, mirando a la cámara, mientras la Raspberry Pi responde una pregunta" width="700">
+  <img src="../docs/images/cozmo-oss-front.png" alt="Cozmo de frente, con un logo de nudo en su pantalla dibujado con sus propias líneas azules" width="640">
   <br>
-  <sub>Cozmo escuchando una pregunta, con la cabeza inclinada hacia la cara de quien habla.</sub>
+  <sub>La cara de Cozmo con el nudo de GPT-OSS en su pantalla, dibujado con las mismas líneas azules que sus ojos.</sub>
 </p>
--->
 
 ## Qué tan rápido es
 
@@ -202,7 +200,9 @@ Construido sobre [PyCozmo](https://github.com/zayfod/pycozmo) de Kaloyan Tenchov
 implementación abierta del protocolo de Cozmo que hace posible todo esto, y sobre
 [Vosk](https://alphacephei.com/vosk/), [OpenCV Zoo YuNet](https://github.com/opencv/opencv_zoo),
 [Groq](https://groq.com) y [gTTS](https://github.com/pndurette/gTTS). Cozmo fue creado por Anki;
-este proyecto no está afiliado a Anki ni a Digital Dream Labs.
+este proyecto no está afiliado a Anki ni a Digital Dream Labs. La imagen de arriba es una foto de
+producto de Anki, editada para mostrar un nudo en su pantalla; el nudo es el logo de OpenAI, marca
+registrada de OpenAI, que tampoco está afiliada a este proyecto.
 
 ## Licencia
 
