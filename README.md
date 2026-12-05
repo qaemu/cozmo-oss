@@ -12,7 +12,7 @@
   <a href="#install">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-fast-is-it">Speed</a> ·
-  <a href="docs/timeline.md">Timeline</a> ·
+  <a href="#what-it-does">Use case</a> ·
   <a href="docs/engineering.md">Docs</a>
 </p>
 
