@@ -10,7 +10,6 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.13-3776ab" alt="Python 3.13">
-  <img src="https://img.shields.io/badge/Raspberry%20Pi-3B%2B-c51a4a" alt="Raspberry Pi 3B+">
   <a href="../LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-blue" alt="Licencia MIT"></a>
 </p>
 
