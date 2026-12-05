@@ -5,10 +5,6 @@
 <h1 align="center">cozmo-oss</h1>
 
 <p align="center">
-  El robot Cozmo de Anki, discontinuado, convertido en un asistente de voz con personalidad que habla en español y corre en una Raspberry Pi.
-</p>
-
-<p align="center">
   <a href="../README.md">English</a> | <b>Español</b>
 </p>
 

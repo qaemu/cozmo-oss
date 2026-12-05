@@ -5,10 +5,6 @@
 <h1 align="center">cozmo-oss</h1>
 
 <p align="center">
-  Anki's discontinued Cozmo robot as a Spanish-speaking voice assistant with a personality, running on a Raspberry Pi.
-</p>
-
-<p align="center">
   <b>English</b> | <a href="README/README_es.md">Español</a>
 </p>
 
