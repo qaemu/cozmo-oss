@@ -21,3 +21,5 @@ __pycache__/
 *.p12
 secrets*
 credentials*
+# macOS folder settings
+.DS_Store
