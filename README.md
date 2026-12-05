@@ -9,10 +9,10 @@
 </p>
 
 <p align="center">
+  <a href="#what-it-does">Use case</a> ·
+  <a href="#how-fast-is-it">Speed</a> ·
   <a href="#install">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
-  <a href="#how-fast-is-it">Speed</a> ·
-  <a href="#what-it-does">Use case</a> ·
   <a href="docs/engineering.md">Docs</a>
 </p>
 

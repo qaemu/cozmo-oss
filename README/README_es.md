@@ -9,10 +9,10 @@
 </p>
 
 <p align="center">
+  <a href="#qué-hace">Caso de uso</a> ·
+  <a href="#qué-tan-rápido-es">Velocidad</a> ·
   <a href="#instalación">Instalación</a> ·
   <a href="#primeros-pasos">Primeros pasos</a> ·
-  <a href="#qué-tan-rápido-es">Velocidad</a> ·
-  <a href="#qué-hace">Caso de uso</a> ·
   <a href="../docs/engineering.md">Documentación</a>
 </p>
 
