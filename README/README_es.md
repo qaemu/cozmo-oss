@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../docs/images/cozmo-oss.png" alt="Cozmo con un nudo en su pantalla" width="480">
+  <img src="../docs/images/cozmo-oss-header.png" alt="Cozmo con un nudo en su pantalla" width="480">
 </p>
 
 <h1 align="center">cozmo-oss</h1>
