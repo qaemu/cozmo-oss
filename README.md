@@ -22,7 +22,7 @@
 </p>
 
 Anki closed in 2019 and Cozmo's app went with it. This project gives him a new brain on a
-Raspberry Pi 3B+ that bridges his own Wi-Fi and the internet. Say "Cosmo" and he turns his head to
+Raspberry Pi 3B+ that bridges his own Wi-Fi and the internet. Say "Cozmo" and he turns his head to
 find your face, follows you with his eyes while you talk, thinks (a spinning wheel of dots on his
 screen), answers out loud in about a second and shows how he feels with his own animated eyes.
 He searches the web when he doesn't know something, remembers what you tell him, protests when
@@ -111,8 +111,8 @@ Run it in the foreground:
 ~/cozmo-venv/bin/python -u ~/cozmo/cozmo.py
 ```
 
-When it prints `listening: say "cosmo"`, say *"Cosmo, ¿cuál es la capital de Francia?"*. Then try
-*"Cosmo, ¿cómo estás?"*, *"Cosmo, buscá en Google el precio del oro"*, *"Cosmo, acordate que me
+When it prints `listening: say "cozmo"`, say *"Cozmo, ¿cuál es la capital de Francia?"*. Then try
+*"Cozmo, ¿cómo estás?"*, *"Cozmo, buscá en Google el precio del oro"*, *"Cozmo, acordate que me
 llamo Ana"* or pick him up.
 
 To start him at every boot:
@@ -136,7 +136,7 @@ The log is `~/cozmo.log`. After changing the code, kill only the Python process
 
 ## How it works
 
-1. **Wake word**: Vosk (small Spanish model) with a tiny grammar, "cosmo" plus look-alike decoys,
+1. **Wake word**: Vosk (small Spanish model) with a tiny grammar, "cozmo" plus look-alike decoys,
    listens all the time on the Pi.
 2. **Listening**: his eyes open wide, the connection to Groq opens in the background, and his
    camera (YuNet face detector) steers his head to follow your face. The question starts after
@@ -155,7 +155,7 @@ settings): [docs/engineering.md](docs/engineering.md).
 
 1. **Proof of concept (week 1).** Cozmo driven from a Mac, with opencode as the AI. Moved to a Mac +
    Pi split, then to the **Pi alone**, so no personal computer has to stay on.
-2. **Hearing.** Webcam microphone on the Pi, Vosk wake word tuned for the Argentine "cosmo".
+2. **Hearing.** Webcam microphone on the Pi, Vosk wake word tuned for how Argentines say "Cozmo".
 3. **First voice and screen.** espeak voice. The model drew 128×32 pixel art for each answer,
    later replaced by emoji, country flags and captions.
 4. **The silent-voice bug.** Traced to the 30-per-second screen resends and fixed with the send
