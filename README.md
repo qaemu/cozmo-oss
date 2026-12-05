@@ -21,12 +21,8 @@
   <a href="docs/engineering.md">Docs</a>
 </p>
 
-Anki closed in 2019 and Cozmo's app went with it. This project gives him a new brain on a
-Raspberry Pi 3B+ that bridges his own Wi-Fi and the internet. Say "Cozmo" and he turns his head to
-find your face, follows you with his eyes while you talk, thinks (a spinning wheel of dots on his
-screen), answers out loud in about a second and shows how he feels with his own animated eyes.
-He searches the web when he doesn't know something, remembers what you tell him, protests when
-you pick him up and dozes off when you ignore him. No phone, app or computer has to stay on.
+Anki's Cozmo, brought back as a voice assistant on a Raspberry Pi. Say "Cozmo", ask anything, and he
+looks at you, answers out loud in about a second and shows how he feels with his eyes.
 
 
 ## How fast is it

@@ -21,13 +21,8 @@
   <a href="../docs/engineering.md">Documentación</a>
 </p>
 
-Anki cerró en 2019 y la app de Cozmo desapareció con ella. Este proyecto le da un cerebro nuevo en
-una Raspberry Pi 3B+ que hace de puente entre su propio Wi-Fi e internet. Le decís "Cosmo" y gira
-la cabeza para encontrar tu cara, te sigue con la mirada mientras hablás, piensa (una rueda de
-puntos girando en su pantalla), contesta en voz alta en alrededor de un segundo y muestra cómo se
-siente con sus propios ojos animados. Busca en la web cuando no sabe algo, recuerda lo que le
-pedís, protesta cuando lo levantás y se queda dormido cuando no le das bola. No hace falta dejar
-prendido ningún teléfono, app ni computadora.
+El Cozmo de Anki, revivido como asistente de voz en una Raspberry Pi. Decí "Cosmo", preguntá lo que
+quieras y te mira, responde en voz alta en alrededor de un segundo y muestra cómo se siente con sus ojos.
 
 
 ## Qué tan rápido es
