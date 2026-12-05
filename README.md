@@ -20,6 +20,17 @@ Anki's Cozmo, brought back as a voice assistant on a Raspberry Pi. Say "Cozmo", 
 looks at you, answers out loud in about a second and shows how he feels with his eyes.
 
 
+## What it can do
+
+- **Answers questions** out loud, in Argentine Spanish, in about a second.
+- **Looks at you**: finds your face with his camera and follows you while you talk.
+- **Shows how he feels** with animated eyes: happy, sad, angry, scared, surprised and more.
+- **Searches the web** when he doesn't know something, like news, prices or the weather.
+- **Remembers** the last few minutes of conversation, and notes you ask him to keep.
+- **Reacts like a person**: kind when you're kind, hurt when insulted, forgiving when you apologise.
+- **Reacts to being handled**: picked up, dropped, shaken or turned upside down.
+- **Lives on your desk**: glances around, dozes off when ignored and wakes up when you call him.
+
 ## How fast is it
 
 Measured on the Pi with real questions; every answer logs a timing line like these.

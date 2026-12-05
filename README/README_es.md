@@ -20,6 +20,17 @@ El Cozmo de Anki, revivido como asistente de voz en una Raspberry Pi. Decí "Cos
 quieras y te mira, responde en voz alta en alrededor de un segundo y muestra cómo se siente con sus ojos.
 
 
+## Qué puede hacer
+
+- **Responde preguntas** en voz alta, en español rioplatense, en alrededor de un segundo.
+- **Te mira**: encuentra tu cara con su cámara y te sigue mientras hablás.
+- **Muestra cómo se siente** con ojos animados: feliz, triste, enojado, asustado, sorprendido y más.
+- **Busca en la web** cuando no sabe algo, como noticias, precios o el clima.
+- **Recuerda** los últimos minutos de charla y las notas que le pedís que guarde.
+- **Reacciona como una persona**: amable si sos amable, dolido si lo insultás, perdona si te disculpás.
+- **Reacciona cuando lo tocan**: si lo levantás, se cae, lo sacudís o lo das vuelta.
+- **Vive en tu escritorio**: mira a los costados, se duerme si no le hablás y se despierta cuando lo llamás.
+
 ## Qué tan rápido es
 
 Medido en la Pi con preguntas reales; cada respuesta deja una línea de tiempos como estas.
