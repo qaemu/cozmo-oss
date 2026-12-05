@@ -1,13 +1,15 @@
 # Engineering notes
 
-The technical detail behind [the README](../README.md): the choices, the hardware problems solved in software, the files and the settings.
+The technical detail behind [the README](../README.md): the choices, the hardware problems solved
+in software, the files and the settings. STT means speech to text (speech recognition) and TTS
+text to speech (a synthetic voice).
 
 ## Architecture
 
 ```
           Ethernet (internet)                       Wi-Fi (Cozmo's own network)
 Groq API  <────────────────>   Raspberry Pi 3B+   <───────────────────────────>   Cozmo
-Google STT / TTS                    │   PyCozmo: UDP protocol, 30 fps stream
+Google STT / TTS                    │   PyCozmo: UDP network messages, 30 frames a second
                                     │   (screen images, audio, motors, camera, sensors)
                            USB webcam microphone
 ```
@@ -17,16 +19,18 @@ Wi-Fi access point that Cozmo creates. Nothing runs on a computer or a phone.
 
 ### One question, step by step
 
-1. **Wake word**: Vosk (small Spanish model) with a tiny grammar ("cosmo" plus look-alike decoys
-   such as "cosmos" and "cosas" that absorb false alarms) runs on the microphone stream.
-2. **Listening**: his eyes open wide ("awe"), a background thread opens the connection to Groq
+1. **Wake word**: Vosk, an offline speech recognizer, with its small Spanish model, is limited to
+   a tiny vocabulary: "cozmo" plus look-alike decoys such as "cosmos" and "cosas" that catch
+   similar-sounding words, so they don't count as his name. It runs on the microphone stream.
+2. **Listening**: his eyes open wide (the "awe" expression), a background thread opens the connection to Groq
    early, and another follows your face with the camera (YuNet face detector) and his head motor.
 3. **End of question**: energy-based detection. The question starts after 0.4 s of real speech
    and ends after 1 s of silence. The eyes then spiral into a spinning wheel of dots.
-4. **Transcription**: Google speech recognition (es-AR), up to 3 guesses sent to the model.
-5. **Answer**: GPT-OSS 120B on Groq with a persona prompt, his recent conversation and saved
-   notes. If it replies `BUSCAR: ...`, the question is asked again with Groq's built-in browser
-   search (GPT-OSS 20B). Plain "what time is it" is answered on the Pi itself, with no model.
+4. **Transcription**: Google speech recognition set to Argentine Spanish (es-AR), up to 3 guesses sent to the model.
+5. **Answer**: GPT-OSS 120B on Groq with a persona prompt (his personality and rules, in
+   `brain/persona.md`), his recent conversation and saved notes. If it replies `BUSCAR: ...`
+   (Spanish for "search"), the question is asked again with Groq's built-in browser search
+   (GPT-OSS 20B). Plain "what time is it" is answered on the Pi itself, with no model.
 6. **Speaking**: Google TTS (generated while his eyes move to the new mood), decoded, resampled
    and streamed to his speaker. Fixed lines ("¡Bajame!", error messages) are pre-recorded.
 
@@ -37,14 +41,14 @@ Every question logs a timing line, for example:
 
 | Area | Choice | Why |
 |---|---|---|
-| Robot link | [PyCozmo](https://github.com/zayfod/pycozmo) 0.8 | Pure-Python implementation of Cozmo's reverse-engineered protocol; no Anki app or servers needed |
+| Robot link | [PyCozmo](https://github.com/zayfod/pycozmo) 0.8 | Python implementation of the way Cozmo talks over Wi-Fi, worked out by the community; no Anki app or servers needed |
 | Computer | Raspberry Pi 3B+ (1 GB RAM), Debian 13 | Small, cheap, always on; Ethernet + Wi-Fi to bridge internet and robot |
 | Wake word | Vosk small Spanish model, grammar-restricted | Offline, light enough for the Pi |
-| Speech to text | Google Web Speech (SpeechRecognition library) | Accurate for Argentine Spanish; local Whisper took ~40 s per question on the Pi |
+| Speech to text | Google Web Speech (SpeechRecognition library) | Accurate for Argentine Spanish; Whisper, a local recognizer, took ~40 s per question on the Pi |
 | Language model | Groq: `openai/gpt-oss-120b` (answers), `openai/gpt-oss-20b` + `browser_search` (web) | Free tier, ~0.4 s answers; the only tested model whose answers always made sense |
-| Text to speech | Google TTS (gTTS) + miniaudio decoding; espeak-ng offline fallback | Natural voice in ~0.5 s; Piper took 12–30 s on the Pi, MBROLA sounded robotic |
-| Vision | OpenCV YuNet face detector | Finds faces turned sideways (Haar cascades did not) and is fast on the Pi |
-| Eyes | PyCozmo procedural face expressions, reshaped and interpolated | His own app's expressions, morphing smoothly at 30 fps |
+| Text to speech | Google TTS (gTTS) + miniaudio decoding; espeak-ng offline fallback | Natural voice in ~0.5 s; the local voices Piper (12–30 s on the Pi) and MBROLA (robotic) were rejected |
+| Vision | OpenCV YuNet face detector | Finds faces turned sideways (OpenCV's older Haar cascade detector did not) and is fast on the Pi |
+| Eyes | PyCozmo's face expressions (eyes drawn from a few numbers), reshaped and blended | The expressions Anki's app used, morphing smoothly at 30 frames a second |
 | Supervision | cron `@reboot` + shell watchdogs + NetworkManager | Survives reboots, crashes, Wi-Fi drops and the robot sleeping |
 
 ## Where electronics meets software
@@ -66,8 +70,8 @@ Most of the hard problems were physical limits that had to be solved in code.
 - **A head motor driven by a camera.** Face position in the 320×240 image is converted to degrees
   through the camera's field of view (58° × 44°) and fed to the head motor in a closed loop. On
   the charger only the head moves, so he never drives himself off it.
-- **Sensors you can't trust.** His lift reports 0 mm wherever it is (no Anki calibration), so
-  lift-based reactions were removed. The lift motor also holds position and can't be made limp.
+- **Sensors you can't trust.** His lift (the forklift arms on his front) reports 0 mm wherever it
+  is (Anki's app used to calibrate it at startup), so lift-based reactions were removed. The lift motor also holds position and can't be made limp.
   It is lowered at startup because, raised, it blocked the camera.
 - **A small computer.** 1 GB of RAM and four slow cores ruled out local speech recognition and
   local voices. The work was split by latency: wake word and vision on the Pi, language and
@@ -75,7 +79,8 @@ Most of the hard problems were physical limits that had to be solved in code.
   while you talk, the voice is generated while the eyes move, the web search starts while the
   model decides).
 - **Radio and power management.** The robot drops off when its link falters. The Pi's own Wi-Fi
-  power saving was disabled, a watchdog checks every 5 s that he is still talking, and the Wi-Fi
+  power saving was disabled, a watchdog (a check that runs on its own) makes sure every 5 s that he
+  is still talking, and the Wi-Fi
   is reset if it gets stuck half-connected.
 - **Battery.** Voltage is logged every 2 minutes. Below 3.6 V off the charger he asks to be
   charged.
