@@ -2,7 +2,7 @@
   <img src="docs/images/cozmo-oss.png" alt="Cozmo with a knot on his screen" width="480">
 </p>
 
-<h1 align="center">cosmo-oss</h1>
+<h1 align="center">cozmo-oss</h1>
 
 <p align="center">
   Anki's discontinued Cozmo robot as a Spanish-speaking voice assistant with a personality, running on a Raspberry Pi.
