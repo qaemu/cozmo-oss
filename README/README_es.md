@@ -43,7 +43,7 @@ responde en voz alta en un segundo y te muestra su ánimo con los ojos.
 Arquitectura, elección de tecnologías, los problemas de hardware resueltos con software, archivos
 y ajustes: [docs/engineering.md](../docs/engineering.md) (en inglés).
 
-Cómo lo construí, paso a paso: [docs/timeline_es.md](../docs/timeline_es.md).
+Cómo se construyó, paso a paso: [docs/timeline_es.md](../docs/timeline_es.md).
 
 ## Qué hace
 
@@ -60,7 +60,7 @@ Cómo lo construí, paso a paso: [docs/timeline_es.md](../docs/timeline_es.md).
 
 ## Qué tan rápido es
 
-Medí preguntas reales en la Pi; el programa registra cada paso.
+Los tiempos salen de preguntas reales en la Pi; el programa registra cada paso.
 
 | Paso | Tiempo |
 |---|---|
@@ -71,13 +71,13 @@ Medí preguntas reales en la Pi; el programa registra cada paso.
 | Frases fijas ("¡Bajame!", mensajes de error) | 0,002 s, pregrabadas |
 | Preguntas que necesitan buscar en la web | 3–4 s |
 
-En mi primera versión el paso de la IA tardaba unos 30 s. Bajó a 2,3 s y después a unos 0,4 s en
+En la primera versión el paso de la IA tardaba unos 30 s. Bajó a 2,3 s y después a unos 0,4 s en
 Groq. Cada pregunta pasó de 1.000–1.200 tokens a 500–800. Los tokens son los pedazos de texto que
 lee y escribe un modelo de IA, y los planes gratuitos limitan cuántos podés usar.
 
 ## Limitaciones
 
-- **Necesita internet.** Probé correr todo en una Raspberry Pi 3B+ (1 GB de RAM). Whisper, un
+- **Necesita internet.** El primer plan corría todo en una Raspberry Pi 3B+ (1 GB de RAM). Whisper, un
   reconocedor de voz local, tardaba unos 40 s en transcribir una pregunta. Piper, una voz
   sintética local, tardaba 12–30 s por frase. Por eso escuchar, responder y hablar pasan en la
   nube, y la Pi se ocupa de la palabra de activación, el seguimiento de caras y las animaciones.
@@ -86,18 +86,18 @@ lee y escribe un modelo de IA, y los planes gratuitos limitan cuántos podés us
   4.000–10.000, así que la pregunta siguiente a una búsqueda puede esperar unos segundos. Google no
   publica cuotas de su reconocimiento de voz y su voz gratuitos, y puede cambiarlos o hacerlos más
   lentos sin aviso.
-- **Elegir modelo es un compromiso.** Mis primeras versiones usaban los modelos gratuitos de
+- **Elegir modelo es un compromiso.** Las primeras versiones usaban los modelos gratuitos de
   opencode, una herramienta de programación con IA: unas 40 preguntas por día, y modelos que
   desaparecían sin aviso. En Groq, GPT-OSS 20B (la versión chica) era rápido pero daba respuestas
   tontas. Qwen 3.8 27B, otro modelo abierto, sonaba natural pero a veces no tenía sentido. GPT-OSS
-  120B tuvo sentido en todas mis pruebas, con la misma velocidad. Groq deja buscar en la web solo a
+  120B tuvo sentido en todas las pruebas, con la misma velocidad. Groq deja buscar en la web solo a
   los modelos GPT-OSS, así que las búsquedas usan GPT-OSS 20B.
 - **Las búsquedas web son caras.** La búsqueda de Groq abre una página web completa, que se come
-  la mayor parte de los tokens, y Groq no tiene un ajuste para evitarlo. Probé titulares de Google
-  News traídos por la Pi, más baratos, pero erraban feo en precios. Un servicio de búsqueda
+  la mayor parte de los tokens, y Groq no tiene un ajuste para evitarlo. Los titulares de Google
+  News traídos por la Pi, más baratos, erraban feo en precios. Un servicio de búsqueda
   dedicado costaría menos y necesita otra cuenta.
 - **Puede equivocarse.** El modelo a veces entiende mal o inventa. La Pi responde la hora porque
-  todos los modelos que probé la decían mal.
+  todos los modelos probados la decían mal.
 - **La memoria es corta.** Guarda los últimos minutos de charla hasta que se reinicia, y hasta 15
   notas. La Pi manda todas las notas con cada pregunta, así que cada nota cuesta tokens.
 - **El robot tiene sus mañas.** PyCozmo, la biblioteca de Python que habla con él, marca su brazo
@@ -114,7 +114,7 @@ Necesitás:
 - un **Cozmo de Anki** con su cargador;
 - una **Raspberry Pi 3B+** o más nueva con Raspberry Pi OS / Debian, conectada por **Ethernet**
   (Cozmo ocupa su Wi-Fi);
-- un **micrófono USB** (sirve el de una webcam; yo uso una Logitech C925e);
+- un **micrófono USB** (sirve el de una webcam; este armado usa una Logitech C925e);
 - una **clave de API de Groq** gratuita, el código secreto que le permite al programa usar Groq,
   de [console.groq.com](https://console.groq.com).
 

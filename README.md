@@ -43,7 +43,7 @@ loud in about a second and shows his mood with his eyes.
 Architecture, technology choices, the hardware problems solved in software, files and settings:
 [docs/engineering.md](docs/engineering.md).
 
-How I built it, step by step: [docs/timeline.md](docs/timeline.md).
+How the project was built, step by step: [docs/timeline.md](docs/timeline.md).
 
 ## What it does
 
@@ -60,7 +60,7 @@ How I built it, step by step: [docs/timeline.md](docs/timeline.md).
 
 ## How fast is it
 
-I timed real questions on the Pi; the program logs each step.
+Timings come from real questions on the Pi; the program logs each step.
 
 | Step | Time |
 |---|---|
@@ -71,13 +71,13 @@ I timed real questions on the Pi; the program logs each step.
 | Fixed lines ("¡Bajame!", which means "put me down!", and error messages) | 0.002 s, pre-recorded |
 | Questions that need a web search | 3–4 s |
 
-The AI step took about 30 s in my first version. It dropped to 2.3 s, then to about 0.4 s on Groq.
+The AI step took about 30 s in the first version. It dropped to 2.3 s, then to about 0.4 s on Groq.
 Each question went from 1,000–1,200 tokens to 500–800. Tokens are the pieces of text an AI model
 reads and writes, and free plans cap how many you get.
 
 ## Limitations
 
-- **It needs the internet.** I tried running everything on a Raspberry Pi 3B+ (1 GB of RAM).
+- **It needs the internet.** The first plan ran everything on a Raspberry Pi 3B+ (1 GB of RAM).
   Whisper, a local speech recognizer, took about 40 s to transcribe one question. Piper, a local
   text-to-speech voice, took 12–30 s per sentence. So hearing, answering and speaking run in the
   cloud, and the Pi handles the wake word, face tracking and animations.
@@ -85,18 +85,17 @@ reads and writes, and free plans cap how many you get.
   minute. A normal question uses 500–800 tokens and a web search 4,000–10,000, so the question
   after a search can wait a few seconds. Google publishes no quota for its free speech recognition
   and voice, and could change or slow them without notice.
-- **Choosing a model is a trade-off.** My first versions used the free models of opencode, an AI
+- **Choosing a model is a trade-off.** The first versions used the free models of opencode, an AI
   coding tool: about 40 questions a day, and models that vanished without notice. On Groq,
   GPT-OSS 20B (the smaller version) was fast but gave dumb answers. Qwen 3.8 27B, another open
-  model, sounded natural but sometimes made no sense. GPT-OSS 120B made sense on every question I
-  tried, at the same speed. Groq lets only GPT-OSS models search the web, so searches use
+  model, sounded natural but sometimes made no sense. GPT-OSS 120B made sense on every test question, at the same speed. Groq lets only GPT-OSS models search the web, so searches use
   GPT-OSS 20B.
 - **Web searches are expensive.** Groq's search opens a full web page, which eats most of the
-  tokens, and Groq has no setting to stop it. I tried cheaper Google News headlines fetched by the
-  Pi, but they got prices badly wrong. A dedicated search service would cost less and needs another
+  tokens, and Groq has no setting to stop it. Cheaper Google News headlines fetched by the Pi
+  got prices badly wrong. A dedicated search service would cost less and needs another
   account.
 - **It can be wrong.** The model sometimes mishears or invents. The Pi answers time questions
-  itself because every model I tried got the time wrong.
+  itself because every model tested got the time wrong.
 - **Memory is short.** He keeps the last few minutes of conversation until a restart, and up to 15
   saved notes. The Pi sends every note with every question, so each note costs tokens.
 - **The robot has quirks.** PyCozmo, the Python library that talks to him, reports his lift (the
@@ -114,7 +113,7 @@ You need:
 - an **Anki Cozmo** and his charger;
 - a **Raspberry Pi 3B+** or newer with Raspberry Pi OS / Debian, online through **Ethernet** (Cozmo
   takes its Wi-Fi);
-- a **USB microphone** (a webcam's works; I use a Logitech C925e);
+- a **USB microphone** (a webcam's works; this build uses a Logitech C925e);
 - a free **Groq API key**, the secret code that lets the program use Groq, from
   [console.groq.com](https://console.groq.com).
 
