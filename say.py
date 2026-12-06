@@ -347,6 +347,7 @@ ENGLISH = {
     "No lo pude encontrar.": "I couldn't find it.",
     "No sé qué decir.": "I don't know what to say.",
     "No te pude escuchar.": "I couldn't hear you.",
+    "Estoy sin internet.": "I'm offline.",
     "¡Bajame!": "Put me down!",
     "¡Aaaah!": "Aaaah!",
     "¡Me caigo!": "I'm falling!",

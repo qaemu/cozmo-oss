@@ -11,6 +11,7 @@ import math
 import os
 import queue
 import re
+import socket
 import subprocess
 import sys
 import threading
@@ -295,9 +296,19 @@ def connect():
 
 
 NOT_HEARD = "No te pude escuchar."
+OFFLINE = "Estoy sin internet."  # pre-recorded, so he can say it with the internet down
 DAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 # Every fixed line needs its English version (say.ENGLISH), said after an English question.
-assert set(FIXED_LINES + touch_lines() + (NOT_HEARD,)) <= set(ENGLISH)
+assert set(FIXED_LINES + touch_lines() + (NOT_HEARD, OFFLINE)) <= set(ENGLISH)
+
+
+def online():
+    """True if the Pi can reach Google right now (a 2 s check, made only after Google failed)."""
+    try:
+        socket.create_connection(("www.google.com", 443), timeout=2).close()
+        return True
+    except OSError:  # no Ethernet, no router or no DNS: offline
+        return False
 
 
 def question(heard, lang):
@@ -383,7 +394,7 @@ def converse(cli, model, test_wav):
             except sr.RequestError as e:
                 print("(Google speech recognition failed: %s)" % e, flush=True)
                 stop_looking()
-                say(cli, NOT_HEARD)
+                say(cli, NOT_HEARD if online() else OFFLINE)
                 continue
             if maybe:
                 print("(google heard: %s)" % " | ".join(heard), flush=True)
@@ -436,7 +447,7 @@ def main():
             threading.Thread(target=watch_link, args=(cli,), daemon=True).start()
             threading.Thread(target=react, args=(cli,), daemon=True).start()
             # Fixed lines recorded once, in the background: they then play without waiting for Google.
-            threading.Thread(target=record_lines, args=(FIXED_LINES + touch_lines() + (NOT_HEARD,),), daemon=True).start()
+            threading.Thread(target=record_lines, args=(FIXED_LINES + touch_lines() + (NOT_HEARD, OFFLINE),), daemon=True).start()
             threading.Thread(target=idle, args=(cli,), daemon=True).start()
             converse(cli, model, test_wav)
             return  # only a test recording ends
