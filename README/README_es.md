@@ -108,6 +108,33 @@ lee y escribe un modelo de IA, y los planes gratuitos limitan cuántos podés us
 - **La palabra de activación está ajustada al español.** Palabras parecidas ("como", "cosas") lo
   despertaban sin querer. "Como" ya no lo despierta, y puede no escuchar un "Cosmo" murmurado.
 
+## Armado
+
+Cozmo, la Pi y el micrófono están en tu escritorio; la Pi llega a Google y a Groq a través de tu router.
+
+```mermaid
+flowchart TB
+    subgraph desk["En tu escritorio"]
+        direction LR
+        cozmo["<b>Cozmo</b><br/>pantalla, parlante, cámara,<br/>motores, sensores"]
+        pi["<b>Raspberry Pi 3B+</b><br/>palabra de activación (Vosk)<br/>seguimiento de caras (YuNet)<br/>ojos, memoria, hora"]
+        mic["Micrófono USB"]
+        mic -- "tu voz (USB)" --> pi
+        pi -- "imágenes de ojos, su voz,<br/>movimientos de cabeza y brazo<br/>(su Wi-Fi)" --> cozmo
+        cozmo -- "imágenes de la cámara,<br/>sensores, batería<br/>(su Wi-Fi)" --> pi
+    end
+    pi <-- Ethernet --> router["Tu router"]
+    subgraph cloud["Internet"]
+        direction LR
+        google["<b>Servidores de Google</b><br/>reconocimiento de voz<br/>voz sintética"]
+        groq["<b>Servidores de Groq</b><br/>GPT-OSS 120B: respuestas<br/>GPT-OSS 20B: búsqueda web"]
+    end
+    router -- "tu pregunta (audio),<br/>su respuesta (texto)" --> google
+    google -- "tu pregunta (texto),<br/>su voz (audio)" --> router
+    router -- "tu pregunta, su personalidad,<br/>charla reciente, notas" --> groq
+    groq -- "su respuesta<br/>y palabra de ánimo" --> router
+```
+
 ## Instalación
 
 Necesitás un **Cozmo de Anki** con su cargador, una **Raspberry Pi 3B+** o más nueva con Raspberry

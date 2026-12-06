@@ -107,6 +107,33 @@ reads and writes, and free plans cap how many you get.
   "cosas", "things") woke him by mistake. "Como" no longer wakes him, and he can miss a mumbled
   "Cozmo".
 
+## Setup
+
+Cozmo, the Pi and the microphone sit on your desk; the Pi reaches Google and Groq through your router.
+
+```mermaid
+flowchart TB
+    subgraph desk["On your desk"]
+        direction LR
+        cozmo["<b>Cozmo</b><br/>screen, speaker, camera,<br/>motors, sensors"]
+        pi["<b>Raspberry Pi 3B+</b><br/>wake word (Vosk)<br/>face tracking (YuNet)<br/>eyes, memory, time"]
+        mic["USB microphone"]
+        mic -- "your voice (USB)" --> pi
+        pi -- "eye pictures, his voice,<br/>head and lift moves<br/>(his Wi-Fi)" --> cozmo
+        cozmo -- "camera frames,<br/>sensors, battery<br/>(his Wi-Fi)" --> pi
+    end
+    pi <-- Ethernet --> router["Your router"]
+    subgraph cloud["Internet"]
+        direction LR
+        google["<b>Google servers</b><br/>speech recognition<br/>text to speech"]
+        groq["<b>Groq servers</b><br/>GPT-OSS 120B: answers<br/>GPT-OSS 20B: web search"]
+    end
+    router -- "your question (audio),<br/>his answer (text)" --> google
+    google -- "your question (text),<br/>his voice (audio)" --> router
+    router -- "your question, his personality,<br/>recent talk, notes" --> groq
+    groq -- "his answer<br/>and mood word" --> router
+```
+
 ## Install
 
 You need an **Anki Cozmo** and his charger, a **Raspberry Pi 3B+** or newer with Raspberry Pi OS,
