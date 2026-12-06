@@ -11,7 +11,7 @@
 <p align="center">
   <a href="#qué-hace">Caso de uso</a> ·
   <a href="#qué-tan-rápido-es">Velocidad</a> ·
-  <a href="#armado">Armado</a> ·
+  <a href="#setup">Setup</a> ·
   <a href="#instalación">Instalación</a> ·
   <a href="#primeros-pasos">Primeros pasos</a> ·
   <a href="../docs/engineering.md">Documentación</a>
@@ -109,9 +109,11 @@ lee y escribe un modelo de IA, y los planes gratuitos limitan cuántos podés us
 - **La palabra de activación está ajustada al español.** Palabras parecidas ("como", "cosas") lo
   despertaban sin querer. "Como" ya no lo despierta, y puede no escuchar un "Cosmo" murmurado.
 
-## Armado
+## Setup
 
-Cozmo, la Pi y el micrófono están en tu escritorio; la Pi llega a Google y a Groq a través de tu router.
+Cozmo, la Pi y el micrófono están en tu escritorio. La Pi necesita un cable **Ethernet** a tu router
+para tener internet, porque su Wi-Fi queda conectado a Cozmo, que arma su propia red. Corre con
+cualquier sistema basado en Debian, como Raspberry Pi OS.
 
 ```mermaid
 flowchart TB

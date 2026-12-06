@@ -110,7 +110,9 @@ reads and writes, and free plans cap how many you get.
 
 ## Setup
 
-Cozmo, the Pi and the microphone sit on your desk; the Pi reaches Google and Groq through your router.
+Cozmo, the Pi and the microphone sit on your desk. The Pi needs an **Ethernet** cable to your router
+for the internet, because its Wi-Fi stays connected to Cozmo, who makes his own network. It runs
+any Debian-based system, like Raspberry Pi OS.
 
 ```mermaid
 flowchart TB
