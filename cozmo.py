@@ -401,6 +401,7 @@ def main():
     while True:
         cli = connect()
         try:
+            cli.enable_camera(enable=False)  # blind until his name: a crash while he listened could leave it on
             cli.set_volume(VOLUME)
             throttle_picture_resends(cli)
             cli.set_head_angle(math.radians(HEAD_DEGREES))  # tilted up, so his screen faces you

@@ -159,6 +159,22 @@ Cozmo escucha y habla un idioma por vez, español o inglés. Para cambiarlo, cor
 
 Usá `en` para inglés. Rige desde la próxima pregunta, sin reiniciar.
 
+### Privacidad y seguridad
+
+Su cámara está apagada hasta que escucha su nombre y se vuelve a apagar cuando responde.
+
+Dos comandos opcionales cierran lo que no usa. Apagá el Bluetooth:
+
+```bash
+sudo systemctl disable --now bluetooth
+```
+
+Permití solo claves SSH, sin contraseñas. Primero configurá una clave SSH, o te quedás afuera:
+
+```bash
+echo "PasswordAuthentication no" | sudo tee /etc/ssh/sshd_config.d/keys-only.conf && sudo systemctl reload ssh
+```
+
 ## Primeros pasos
 
 Cuando termine el instalador, decí *"Cosmo, ¿cuál es la capital de Francia?"*, o en inglés

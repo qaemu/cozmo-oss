@@ -156,6 +156,22 @@ Cozmo hears and speaks one language at a time, Spanish or English. To change it,
 
 Use `es` for Spanish. It applies from the next question, with no restart.
 
+### Privacy and security
+
+His camera stays off until he hears his name and turns off again when he answers.
+
+Two optional commands close what he doesn't use. Turn off Bluetooth:
+
+```bash
+sudo systemctl disable --now bluetooth
+```
+
+Allow only SSH keys, no passwords. Set up an SSH key first, or you lock yourself out:
+
+```bash
+echo "PasswordAuthentication no" | sudo tee /etc/ssh/sshd_config.d/keys-only.conf && sudo systemctl reload ssh
+```
+
 ## Quick start
 
 When the installer finishes, say *"Cozmo, what's the capital of France?"* in English, or
