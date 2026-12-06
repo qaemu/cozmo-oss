@@ -383,7 +383,7 @@ def converse(cli, model, test_wav):
         audio, maybe, said_at = listen(model, chunks, rate, on_wake=woken)
         listened, packets = time.time(), cli.conn.recv_thread.received_packets
         if audio:
-            wait_for_answer(cli)  # you stopped talking: the eyes turn into the waiting wheel
+            wait_for_answer(cli)  # you stopped talking: the eyes turn into the thinking knot
         chunks.close()  # stop recording so Cozmo does not hear himself talk
         heard = []
         if audio:

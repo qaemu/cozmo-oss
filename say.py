@@ -5,7 +5,6 @@ import concurrent.futures
 import functools
 import hashlib
 import io
-import math
 import os
 import shutil
 import subprocess
@@ -20,7 +19,7 @@ from gtts import gTTS, gTTSError
 from pycozmo.expressions import expressions
 from pycozmo.procedural_face import ProceduralFace
 from pycozmo import protocol_encoder
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops
 
 # Tuning knobs: adjust by ear on the real robot.
 VOLUME = 50000  # 0..65535
@@ -39,12 +38,13 @@ LEAD_SILENCE = 0.3  # seconds; Cozmo's speaker swallows the start of a clip. Rai
 EYE_WIDEN, EYE_FLATTEN = 1.35, 0.85  # bigger than PyCozmo draws them; surprised eyes nearly fill the screen
 EYE_GAP = 6  # pixels between his eyes
 MORPH_FRAMES = 8  # frames (30 a second) to move from one face to the next
-SPINNER_DOTS = 10  # dots in the waiting wheel
-SPINNER_RADIUS = 25  # its size, in pixels of the 64-row screen (31 reaches the edge)
-SPINNER_DOT_SIZES = (6.5, 5.5, 4.5)  # radius of the lit dot and its trail
-SPINNER_UNLIT_SIZE = 2.5  # radius of the other dots
-TRANSITION_FRAMES = 8  # frames (30 a second) for the eyes to shrink away, and again for the wheel to grow
-SPINNER_SECONDS = 0.08  # time per step: a full turn every 0.8 s
+# While he thinks, OpenAI's knot turns on his screen.
+KNOT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "knot.png")
+KNOT_SIZE = 60  # pixels of the 64-row screen
+KNOT_CUTOFF = 100  # 0..255: lower draws thicker lines
+KNOT_STEP_DEGREES = 6  # turned per step: 75 degrees a second
+SPINNER_SECONDS = 0.08  # time per step
+TRANSITION_FRAMES = 12  # frames (30 a second) for the eyes to shrink into the knot
 GLANCE_SECONDS = 20  # while resting, he glances left and right this often
 GLANCE_PIXELS = 20  # how far his eyes swing sideways (the screen is 128 wide)
 GLANCE_HOLD_SECONDS = 0.4  # how long he looks to each side
@@ -54,7 +54,7 @@ SLEEP_REFRESH_SECONDS = 15  # while asleep, he switches between two sleeping fac
 SLEEP_BREATH_PIXELS = 4  # how much lower his eyes sit in the second sleeping face (of 64 rows)
 SLEEPY_SECONDS = 4  # how long his eyes stay heavy before he jolts awake, and again before he sleeps
 WAKE_FRAMES = 15  # frames (0.5 s) for his eyes to open wide when his name wakes him from sleep
-AWE_HOLD_SECONDS = 0.5  # his wide eyes show at least this long before the thinking wheel
+AWE_HOLD_SECONDS = 0.5  # his wide eyes show at least this long before the thinking knot
 
 # His moods, as the model names them ("[feliz]" at the end of an answer), and the eye expression
 # (from his app, via PyCozmo) each one shows.
@@ -151,33 +151,11 @@ def think(cli):
 
 
 def wait_for_answer(cli):
-    """Once you stop talking: his eyes shrink away into a wheel of dots that grows and spins until
-    the answer comes, so thinking does not look like broken. It stops by itself when anything else
+    """Once you stop talking: his eyes shrink into OpenAI's knot, which turns until the answer
+    comes, so thinking does not look like broken. It stops by itself when anything else
     takes the screen (his answer's eyes)."""
     awake()
     threading.Thread(target=spin, args=(cli,), daemon=True).start()
-
-
-def spinner_picture(step, grow=1.0, canvas=False):
-    """A ring of SPINNER_DOTS dots; the one at `step` and the two behind it are lit and big.
-    `grow` (0..1) sizes every dot but the lit one, for the wheel's entrance. With canvas, the
-    128x64 drawing before it is squashed onto his screen."""
-    image = Image.new("L", (128, 64))  # drawn at the screen's real shape, then squashed like his eyes
-    draw = ImageDraw.Draw(image)
-    for dot in range(SPINNER_DOTS):
-        x, y = dot_position(dot)
-        behind = (step - dot) % SPINNER_DOTS
-        r = SPINNER_DOT_SIZES[behind] if behind < len(SPINNER_DOT_SIZES) else SPINNER_UNLIT_SIZE
-        r *= 1 if behind == 0 else grow
-        if r > 0.3:
-            draw.ellipse((x - r, y - r, x + r, y + r), fill=255)
-    return image if canvas else to_screen(image, 80)
-
-
-def dot_position(dot):
-    """Centre of a wheel dot in the 128x64 drawing; dot 0 at the top, then clockwise."""
-    angle = 2 * math.pi * dot / SPINNER_DOTS - math.pi / 2
-    return 64 + SPINNER_RADIUS * math.cos(angle), 32 + SPINNER_RADIUS * math.sin(angle)
 
 
 def to_screen(image, cutoff):
@@ -185,30 +163,32 @@ def to_screen(image, cutoff):
     return image.resize((128, 32), Image.LANCZOS).point(lambda v: 255 if v > cutoff else 0).convert("1")
 
 
-def eyes_to_dot(face, t):
-    """His eyes partway (t from 0 to 1) to becoming the wheel's lit dot: shrinking while they
-    spiral out onto the wheel's path, speeding up, so they arrive at the top already moving at
-    the wheel's speed (momentum)."""
-    eyes = face_picture(*face, 64).convert("L")  # 128x64, the screen's real shape
-    eyes = eyes.crop(eyes.getbbox() or (0, 0, 128, 64))
-    size = 2 * SPINNER_DOT_SIZES[0]
-    scale = 1 + (size / max(eyes.width, eyes.height) - 1) * t  # down to the dot's size
-    small = eyes.resize((max(1, round(eyes.width * scale)), max(1, round(eyes.height * scale))), Image.LANCZOS)
-    # Speed ramps from still to the wheel's: the angle grows with t squared and ends at the top.
-    speed = 2 * math.pi / (SPINNER_DOTS * SPINNER_SECONDS)  # radians a second
-    seconds = TRANSITION_FRAMES / 30
-    angle = -math.pi / 2 - speed * seconds * (1 - t * t) / 2
-    distance = SPINNER_RADIUS * t
-    cx, cy = 64 + distance * math.cos(angle), 32 + distance * math.sin(angle)
+def knot_picture(angle, grow=1.0):
+    """OpenAI's knot (knot.png, cut from the README picture) turned `angle` degrees and sized
+    by `grow` (0..1), on a 128x64 drawing of the screen's real shape."""
+    size = max(1, round(KNOT_SIZE * grow))
+    knot = Image.open(KNOT_FILE).convert("L").resize((size, size), Image.LANCZOS).rotate(angle, Image.BICUBIC)
     image = Image.new("L", (128, 64))
-    image.paste(small, (round(cx - small.width / 2), round(cy - small.height / 2)))
-    return to_screen(image, 100)
+    image.paste(knot, (64 - size // 2, 32 - size // 2))
+    return image
+
+
+def eyes_to_knot(face, t, angle):
+    """His eyes partway (t from 0 to 1) to the knot: they shrink into the middle of the screen
+    while the knot grows out of it, already turning."""
+    image = knot_picture(angle, t)
+    if face:
+        eyes = face_picture(*face, 64).convert("L")  # 128x64, the screen's real shape
+        w, h = max(1, round(128 * (1 - t))), max(1, round(64 * (1 - t)))
+        small = Image.new("L", (128, 64))
+        small.paste(eyes.resize((w, h), Image.LANCZOS), (64 - w // 2, 32 - h // 2))
+        image = ImageChops.lighter(image, small)
+    return to_screen(image, KNOT_CUTOFF)
 
 
 def spin(cli):
-    """His eyes spiral into the wheel's lit dot, then the wheel keeps turning at the same speed
-    while its other dots appear, until something else takes the screen. Never takes the screen
-    back once it has lost it."""
+    """His eyes shrink into OpenAI's knot, which keeps turning until something else takes the
+    screen. Never takes the screen back once it has lost it."""
     me = threading.current_thread()
     # His name is confirmed only once a phrase ends: said in one breath with the question, he
     # wakes as you finish. Keep his wide eyes up a moment, or they would only flash.
@@ -217,12 +197,9 @@ def spin(cli):
     with _screen:
         if _face is not before:
             return  # something else took the screen meanwhile
-    face = _face
-    frames = [eyes_to_dot(face, k / TRANSITION_FRAMES) for k in range(TRANSITION_FRAMES)] if face else []
-    # The other dots grow in while the lit one keeps going: one step every SPINNER_SECONDS.
-    frames += [spinner_picture(int(k / 30 / SPINNER_SECONDS) % SPINNER_DOTS, k / TRANSITION_FRAMES)
-               for k in range(TRANSITION_FRAMES + 1)]
-    step = int(TRANSITION_FRAMES / 30 / SPINNER_SECONDS) + 1
+    speed = KNOT_STEP_DEGREES / SPINNER_SECONDS  # degrees a second, clockwise (negative angles)
+    frames = [eyes_to_knot(_face, k / TRANSITION_FRAMES, -speed * k / 30) for k in range(TRANSITION_FRAMES + 1)]
+    angle = -speed * TRANSITION_FRAMES / 30
     show(cli, frames[0])  # takes the screen (and cancels any countdown to resting eyes)
     for frame in frames[1:]:
         time.sleep(1 / 30)
@@ -232,12 +209,12 @@ def spin(cli):
             cli.display_image(frame)
     while cli.conn.is_alive():
         time.sleep(SPINNER_SECONDS)
-        picture = spinner_picture(step % SPINNER_DOTS)
+        angle = (angle - KNOT_STEP_DEGREES) % 360
+        picture = to_screen(knot_picture(angle), KNOT_CUTOFF)
         with _screen:
             if _owner is not me:
                 return  # his answer (or resting eyes) took the screen
             cli.display_image(picture)
-        step += 1
 
 
 def rest(cli):

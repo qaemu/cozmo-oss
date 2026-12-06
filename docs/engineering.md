@@ -26,7 +26,7 @@ Wi-Fi access point that Cozmo creates. No computer or phone takes part.
    connection early; another follows your face with the camera (YuNet face detector) and his head
    motor.
 3. **End of question**: the program measures sound energy. Your question starts after 0.4 s of
-   speech and ends after 1 s of silence. His eyes then spiral into a spinning wheel of dots.
+   speech and ends after 1 s of silence. His eyes then shrink into OpenAI's knot, which turns while he thinks.
 4. **Transcription**: Google speech recognition runs twice in parallel, as Argentine Spanish
    (es-AR) and as US English (en-US). Google's Spanish confidence reads about 0.95 for any audio,
    so common words of each language decide. The winner's up to 3 guesses go to the model, and his
@@ -112,5 +112,5 @@ The hard problems came from physical limits, and the fixes live in code.
 | `QUIET_SECONDS`, `QUESTION_START_SECONDS` | `cozmo.py` | When a question starts and ends |
 | `EYE_WIDEN`, `EYE_FLATTEN`, `EYE_GAP` | `say.py` | Shape of his eyes |
 | `GLANCE_SECONDS`, `SLEEP_SECONDS`, `DOZE_FRAMES` | `say.py` | Idle and sleep animations |
-| `SPINNER_*`, `TRANSITION_FRAMES` | `say.py` | The thinking wheel |
+| `KNOT_*`, `SPINNER_SECONDS`, `TRANSITION_FRAMES` | `say.py` | The turning knot while he thinks |
 | `MODEL`, `SEARCH_MODEL` | `ask.py` | Which Groq models answer and search |
