@@ -27,8 +27,10 @@ VOLUME = 50000  # 0..65535
 PITCH = 80      # espeak-ng 0..99, higher = squeakier
 SPEED = 150     # words per minute
 GOOGLE_ACCENT = "com.ar"  # Google's Spanish voice, from its Argentine site
+ENGLISH_ACCENT = "com"  # Google's English voice: "com" American, "co.uk" British, "com.au" Australian
 VOICE_PITCH_UP = 1.1  # 1 = Google's own voice; higher sounds smaller and cuter (and a bit faster)
 VOICE = "es-419"  # espeak-ng backup voice, when Google cannot be reached; see `espeak-ng --voices`
+ENGLISH_VOICE = "en-us"  # the same, in English
 SCREEN_SECONDS = 3  # how long an emotion face stays after he stops talking, then back to resting eyes
 PEAK = 30000  # loudest sample sent to Cozmo; his encoder breaks above about 30,500
 LEAD_SILENCE = 0.3  # seconds; Cozmo's speaker swallows the start of a clip. Raise if first words go missing.
@@ -51,6 +53,8 @@ DOZE_FRAMES = 45  # frames (1.5 s) for his eyes to droop and close while falling
 SLEEP_REFRESH_SECONDS = 15  # while asleep, he switches between two sleeping faces this often
 SLEEP_BREATH_PIXELS = 4  # how much lower his eyes sit in the second sleeping face (of 64 rows)
 SLEEPY_SECONDS = 4  # how long his eyes stay heavy before he jolts awake, and again before he sleeps
+WAKE_FRAMES = 15  # frames (0.5 s) for his eyes to open wide when his name wakes him from sleep
+AWE_HOLD_SECONDS = 0.5  # his wide eyes show at least this long before the thinking wheel
 
 # His moods, as the model names them ("[feliz]" at the end of an answer), and the eye expression
 # (from his app, via PyCozmo) each one shows.
@@ -128,6 +132,8 @@ _face = None  # (face numbers, neutral share) of the eyes on screen; None while 
 _owner = None  # thread that last changed the screen; an older morph stops when it is not this one
 _screen = threading.RLock()  # makes "is the screen still mine? then draw" one step
 _active_at = time.monotonic()  # when he last heard his name or spoke; he dozes off SLEEP_SECONDS later
+_slept_at = None  # _active_at when he fell asleep; he is asleep while _active_at has not moved since
+_awe_at = 0.0  # clock time when his wide eyes finished opening
 
 
 def awake():
@@ -136,9 +142,12 @@ def awake():
 
 
 def think(cli):
-    """On hearing his name: his eyes open wide ("awe") while you talk."""
+    """On hearing his name: his eyes open wide ("awe") while you talk; slower when he was asleep."""
+    global _awe_at
+    asleep = _slept_at is not None and _active_at <= _slept_at
     awake()
-    morph(cli, expressions.Amazement)
+    if morph(cli, expressions.Amazement, frames=WAKE_FRAMES if asleep else MORPH_FRAMES) is not None:
+        _awe_at = time.monotonic()
 
 
 def wait_for_answer(cli):
@@ -201,6 +210,13 @@ def spin(cli):
     while its other dots appear, until something else takes the screen. Never takes the screen
     back once it has lost it."""
     me = threading.current_thread()
+    # His name is confirmed only once a phrase ends: said in one breath with the question, he
+    # wakes as you finish. Keep his wide eyes up a moment, or they would only flash.
+    before = _face
+    time.sleep(max(0.0, _awe_at + AWE_HOLD_SECONDS - time.monotonic()))
+    with _screen:
+        if _face is not before:
+            return  # something else took the screen meanwhile
     face = _face
     frames = [eyes_to_dot(face, k / TRANSITION_FRAMES) for k in range(TRANSITION_FRAMES)] if face else []
     # The other dots grow in while the lit one keeps going: one step every SPINNER_SECONDS.
@@ -233,6 +249,7 @@ def idle(cli):
     """While he rests: every GLANCE_SECONDS his eyes swing left, then right, then back. After
     SLEEP_SECONDS with nobody talking to him he gets sleepy, fights it once and falls asleep; his
     sleeping face stays until the next question or touch (he never sleeps for real: he still listens)."""
+    global _slept_at
     next_glance = time.monotonic() + GLANCE_SECONDS
     slept_at, refreshed, lower = None, 0.0, False  # when he fell asleep; last face switch; which face
     while cli.conn.is_alive():
@@ -259,6 +276,7 @@ def idle(cli):
                 if play(cli, [(expressions.Tiredness, SLEEPY_SECONDS, DOZE_FRAMES), (neutral, 0.5, MORPH_FRAMES),
                               (expressions.Tiredness, SLEEPY_SECONDS, DOZE_FRAMES), (expressions.Asleep, 0, DOZE_FRAMES)]):
                     slept_at, refreshed, lower = _active_at, time.monotonic(), False
+                    _slept_at = slept_at
             elif now >= next_glance:
                 neutral, share = face_numbers(expressions.Neutral)
                 play(cli, [(([shift] + list(neutral[1:]), share), GLANCE_HOLD_SECONDS, MORPH_FRAMES) for shift in (-GLANCE_PIXELS, GLANCE_PIXELS, 0)])
@@ -320,26 +338,59 @@ def show(cli, image, seconds=None, face=None):
 RECORDED_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "voice")
 
 
-def recorded(text):
+# His fixed lines in English, said instead of the Spanish ones after an English question.
+ENGLISH = {
+    "Listo, me lo acuerdo.": "Got it, I'll remember.",
+    "Listo, me olvidé de todo.": "Done, I forgot everything.",
+    "Me quedé sin tokens.": "I ran out of tokens.",
+    "Perdón, mi cerebro no responde.": "Sorry, my brain isn't answering.",
+    "No lo pude encontrar.": "I couldn't find it.",
+    "No sé qué decir.": "I don't know what to say.",
+    "No te pude escuchar.": "I couldn't hear you.",
+    "¡Bajame!": "Put me down!",
+    "¡Aaaah!": "Aaaah!",
+    "¡Me caigo!": "I'm falling!",
+    "¡Dame vuelta!": "Turn me over!",
+    "Así veo todo al revés.": "Everything looks upside down.",
+    "Me mareo.": "I'm getting dizzy.",
+    "Tengo poca batería, llevame al cargador.": "My battery is low, take me to my charger.",
+    "Me estoy quedando sin pilas...": "I'm running out of juice...",
+}
+_language = "es"  # the language of the last question: "es" or "en"
+
+
+def set_language(lang):
+    global _language
+    _language = lang
+
+
+def voice(lang):
+    """(gTTS language, Google site for the accent, espeak-ng voice)."""
+    return ("en", ENGLISH_ACCENT, ENGLISH_VOICE) if lang == "en" else ("es", GOOGLE_ACCENT, VOICE)
+
+
+def recorded(text, lang="es"):
     """Where the recording of `text` is kept (named after the words and the voice settings, so
     changing the accent or pitch records them again)."""
-    key = hashlib.sha1(("%s|%s|%s" % (GOOGLE_ACCENT, VOICE_PITCH_UP, text)).encode()).hexdigest()[:16]
+    key = hashlib.sha1(("%s|%s|%s" % (voice(lang)[1], VOICE_PITCH_UP, text)).encode()).hexdigest()[:16]
     return os.path.join(RECORDED_DIR, key + ".wav")
 
 
 def record_lines(lines):
-    """Record any of these fixed lines not recorded yet (run in the background at startup)."""
+    """Record any of these fixed lines not recorded yet, in Spanish and English (run in the
+    background at startup)."""
     os.makedirs(RECORDED_DIR, exist_ok=True)
-    for text in lines:
-        if not os.path.exists(recorded(text)) and google_voice(text, recorded(text) + ".part"):
-            os.replace(recorded(text) + ".part", recorded(text))
+    for text, lang in [(line, "es") for line in lines] + [(ENGLISH[line], "en") for line in lines]:
+        path = recorded(text, lang)
+        if not os.path.exists(path) and google_voice(text, path + ".part", lang):
+            os.replace(path + ".part", path)
 
 
-def google_voice(text, path):
+def google_voice(text, path, lang="es"):
     """Write Google's voice for `text` as a 22050 Hz wav. False if Google could not be reached."""
     try:
         mp3 = io.BytesIO()
-        gTTS(text, lang="es", tld=GOOGLE_ACCENT, timeout=5).write_to_fp(mp3)
+        gTTS(text, lang=voice(lang)[0], tld=voice(lang)[1], timeout=5).write_to_fp(mp3)
         # Decoded at a lower rate and played at 22050 Hz: a little higher and faster.
         sound = miniaudio.decode(mp3.getvalue(), output_format=miniaudio.SampleFormat.SIGNED16,
                                  nchannels=1, sample_rate=round(22050 / VOICE_PITCH_UP))
@@ -352,21 +403,21 @@ def google_voice(text, path):
         return False
 
 
-def speak_to_file(text, path):
+def speak_to_file(text, path, lang):
     """Write `text` spoken as a 22050 Hz wav, the rate Cozmo plays: a kept recording if there is
     one, else Google's voice (about 0.5 s online), which sounds natural; offline voices were too
     robotic (espeak, MBROLA) or too slow on the Pi (Piper, 12-30 s). Without internet, espeak."""
-    if os.path.exists(recorded(text)):
-        shutil.copyfile(recorded(text), path)
+    if os.path.exists(recorded(text, lang)):
+        shutil.copyfile(recorded(text, lang), path)
         return
-    if not google_voice(text, path):
+    if not google_voice(text, path, lang):
         # espeak-ng writes 22050 Hz 16-bit mono, exactly what Cozmo needs.
-        subprocess.run(["espeak-ng", "-v", VOICE, "-w", path, "-p", str(PITCH), "-s", str(SPEED), "--", text], check=True)
+        subprocess.run(["espeak-ng", "-v", voice(lang)[2], "-w", path, "-p", str(PITCH), "-s", str(SPEED), "--", text], check=True)
 
 
-def voice_file(text, path):
+def voice_file(text, path, lang):
     """Write `text` as the wav Cozmo plays: Google's voice, capped loudness, a short lead silence."""
-    speak_to_file(text, path)
+    speak_to_file(text, path, lang)
     with wave.open(path) as w:
         params, frames = w.getparams(), w.readframes(w.getnframes())
     # PyCozmo's sound encoder crashes on very loud samples ("byte must be in range(0, 256)"),
@@ -383,13 +434,16 @@ _voice = concurrent.futures.ThreadPoolExecutor(1)
 def say(cli, text, mood=""):
     """Speak. His mood ("feliz", see MOODS) shows as his eyes, which stay SCREEN_SECONDS after he
     stops talking; without one he talks with resting eyes."""
+    lang = _language
+    if lang == "en":
+        text = ENGLISH.get(text, text)  # a fixed line: its English version
     with _speaking, tempfile.NamedTemporaryFile(suffix=".wav") as f:  # answers and touch reactions take turns
         # Google makes his voice while his eyes move to the new face (about 0.3 s saved).
-        voice = text and _voice.submit(voice_file, text, f.name)
+        spoken = text and _voice.submit(voice_file, text, f.name, lang)
         expression = MOODS.get(mood.lower(), expressions.Neutral)
         image = morph(cli, expression)
-        if voice:  # empty when there is nothing to say
-            voice.result()
+        if spoken:  # empty when there is nothing to say
+            spoken.result()
             # Set before every sentence: his voice went silent mid-session while the robot still
             # reported playing every sound frame, as if his own volume had been reset.
             cli.set_volume(VOLUME)

@@ -27,8 +27,10 @@ Wi-Fi access point that Cozmo creates. No computer or phone takes part.
    motor.
 3. **End of question**: the program measures sound energy. Your question starts after 0.4 s of
    speech and ends after 1 s of silence. His eyes then spiral into a spinning wheel of dots.
-4. **Transcription**: Google speech recognition, set to Argentine Spanish (es-AR), returns up to 3
-   guesses and the Pi sends all of them to the model.
+4. **Transcription**: Google speech recognition runs twice in parallel, as Argentine Spanish
+   (es-AR) and as US English (en-US). Google's Spanish confidence reads about 0.95 for any audio,
+   so common words of each language decide. The winner's up to 3 guesses go to the model, and his
+   voice and fixed lines switch to that language.
 5. **Answer**: GPT-OSS 120B on Groq gets a persona prompt (his personality and rules, in
    `brain/persona.md`), the recent conversation and the saved notes. When it replies
    `BUSCAR: ...` (Spanish for "search"), the Pi asks again through Groq's built-in browser search

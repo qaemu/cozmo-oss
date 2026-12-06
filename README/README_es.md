@@ -18,8 +18,8 @@
 
 [Cozmo](https://en.wikipedia.org/wiki/Cozmo) es un robot de juguete chiquito hecho por Anki. Anki
 cerró en 2019 y se llevó su app. cozmo-oss lo convierte en un asistente de voz que corre en una
-Raspberry Pi, una computadora chiquita y barata. Decís "Cosmo" y preguntás lo que quieras. Te mira,
-responde en voz alta en un segundo y te muestra su ánimo con los ojos.
+Raspberry Pi, una computadora chiquita y barata. Decís "Cosmo" y preguntás lo que quieras, en español o en
+inglés. Te mira, responde en voz alta en tu idioma en un segundo y te muestra su ánimo con los ojos.
 
 
 ## Cómo funciona
@@ -29,8 +29,9 @@ responde en voz alta en un segundo y te muestra su ánimo con los ojos.
    ("cosmos", "cosas"), así que una charla común no lo despierta.
 2. **Escucha**: abre grandes los ojos. Su cámara encuentra tu cara con el detector YuNet y él gira
    la cabeza para seguirte. Tu pregunta empieza tras 0,4 s de habla y termina tras 1 s de silencio.
-3. **Comprensión**: el reconocimiento de voz de Google, en español rioplatense, pasa tu pregunta a
-   texto y devuelve hasta tres versiones.
+3. **Comprensión**: el reconocimiento de voz de Google pasa tu pregunta a texto dos veces a la vez,
+   en español rioplatense y en inglés. Palabras comunes como "qué" o "the" eligen el idioma, y él
+   responde en ese.
 4. **Respuesta**: la Pi manda el texto a GPT-OSS 120B, un modelo de IA abierto de OpenAI, que corre
    gratis en los servidores de [Groq](https://groq.com). La Pi suma su personalidad
    (`brain/persona.md`), los últimos minutos de charla y las notas que le pediste que guarde. Si el
@@ -47,7 +48,7 @@ Cómo se construyó, paso a paso: [docs/timeline_es.md](../docs/timeline_es.md).
 
 ## Qué hace
 
-- **Responde preguntas** en voz alta, en español rioplatense, en un segundo.
+- **Responde preguntas** en voz alta, en español rioplatense o en inglés, en un segundo.
 - **Te mira**: encuentra tu cara con su cámara y te sigue mientras hablás.
 - **Muestra su ánimo** con ojos animados: feliz, triste, enojado, asustado, sorprendido y más.
 - **Busca en la web** noticias, precios o el clima.
@@ -201,8 +202,8 @@ respuesta.
 - **Para muchas búsquedas web seguidas.** El plan gratuito de Groq permite 8.000 tokens por
   minuto y una búsqueda usa 4.000–10.000, así que la pregunta siguiente puede esperar unos
   segundos.
-- **En otros idiomas**, salvo que cambies su archivo de personalidad, la voz y la palabra de
-  activación.
+- **En otros idiomas que no sean español o inglés**, salvo que cambies su archivo de
+  personalidad, las voces y los idiomas del reconocimiento de voz.
 - **Para leer la posición de su brazo.** PyCozmo marca 0 mm en este robot.
 
 ## Créditos

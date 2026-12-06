@@ -4,11 +4,13 @@
 Usage: python cozmo.py            listen on the microphone forever
        python cozmo.py test.wav   run once on a recording (mono 16-bit WAV)
 """
+import concurrent.futures
 import itertools
 import json
 import math
 import os
 import queue
+import re
 import subprocess
 import sys
 import threading
@@ -24,7 +26,7 @@ import ask as ask_module
 from ask import FIXED_LINES, answer, spoken_time
 from face import look_at_face
 from touch import react, touch_lines
-from say import VOLUME, idle, record_lines, rest, say, think, throttle_picture_resends, wait_for_answer
+from say import ENGLISH, VOLUME, idle, record_lines, rest, say, set_language, think, throttle_picture_resends, wait_for_answer
 
 MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "vosk-model-small-es-0.42")
 MIC_DEVICE = "plughw:C925e"  # the webcam's microphone; pick another from `arecord -L`
@@ -57,7 +59,9 @@ HEAD_DEGREES = 19.5  # head tilt: -25 (down) to 44.5 (all the way up)
 CHECK_IN_SECONDS = 120  # how often his battery is logged
 RETRY_SECONDS = 5  # how often to look for Cozmo while he is off or asleep
 GUESSES = 3  # how many readings of each question are sent to the language model
-LANGUAGE = "es-AR"  # Google's speech recognition language: Argentine Spanish
+# Google's speech recognition languages: each question is sent as both at once and the one Google
+# is surer of wins; he answers in that language.
+LANGUAGES = {"es": "es-AR", "en": "en-US"}
 RECOGNIZER = sr.Recognizer()
 RECOGNIZER.operation_timeout = 10  # seconds to wait for Google
 # The question ends after this much quiet. Raise it if he cuts you off mid-sentence.
@@ -202,19 +206,60 @@ assert confirm_name(["Cosmo qué hora es"]) == ["qué hora es"]
 assert confirm_name(["Cómo estás Todo bien", "cómo éstas todo bien"]) == []
 
 
-def transcribe(audio, rate):
-    """Google's free speech recognition: up to GUESSES readings of the audio, most likely first.
-
-    Raises sr.RequestError if Google cannot be reached.
-    """
+def recognize(audio, rate, language):
+    """Google's readings of the audio in one language: (confidence 0..1, up to GUESSES readings).
+    Confidence is -1 when Google heard no words."""
     # ponytail: this is Google's free, unofficial endpoint (what the SpeechRecognition library
     # uses by default). It may get rate-limited or switched off; then use a keyed speech API.
     try:
-        result = RECOGNIZER.recognize_google(sr.AudioData(audio, rate, 2), language=LANGUAGE, show_all=True)
-    except sr.UnknownValueError:  # Google heard no words
-        return []
+        result = RECOGNIZER.recognize_google(sr.AudioData(audio, rate, 2), language=language, show_all=True)
+    except sr.UnknownValueError:
+        return -1.0, []
     alternatives = result.get("alternative", []) if isinstance(result, dict) else []
-    return list(dict.fromkeys(a["transcript"].strip() for a in alternatives if a.get("transcript")))[:GUESSES]
+    heard = list(dict.fromkeys(a["transcript"].strip() for a in alternatives if a.get("transcript")))[:GUESSES]
+    return (alternatives[0].get("confidence", 0.0) if heard else -1.0), heard
+
+
+_google = concurrent.futures.ThreadPoolExecutor(len(LANGUAGES))
+# Common words of each language. Google's Spanish confidence is about 0.95 whatever it hears
+# (English audio included, written as English words), so the words decide, not the confidence.
+# ponytail: word lists, not a language model; add words here if he picks the wrong language.
+ENGLISH_WORDS = set("the an is are am was were what what's how who where when why which do does did don't you "
+                    "your you're i i'm it it's my of to in on and can tell this that there please hello hi hey thanks thank "
+                    "good morning night".split())
+SPANISH_WORDS = set("el la los las un una es son qué que cuál cual cómo como quién quien dónde donde cuándo por "
+                    "para de del en y mi tu sos te se lo le está estás hay decime contame hola gracias buen buenos buenas "
+                    "noches".split())
+
+
+def language_of(readings):
+    """ "en" or "es" by counting common words; None when they don't tell."""
+    words = re.findall(r"[\w']+", " ".join(readings).lower())
+    score = sum(w in ENGLISH_WORDS for w in words) - sum(w in SPANISH_WORDS for w in words)
+    return "en" if score > 0 else "es" if score < 0 else None
+
+
+def transcribe(audio, rate):
+    """(readings of the question, most likely first; "es" or "en"). Google is asked in Spanish and
+    in English at the same time (no extra wait). The words of both best readings pick the
+    language; if they don't tell, the surer reading wins, Spanish on a tie.
+
+    Raises sr.RequestError if Google cannot be reached.
+    """
+    found = {lang: _google.submit(recognize, audio, rate, code) for lang, code in LANGUAGES.items()}
+    found = {lang: future.result() for lang, future in found.items()}
+    lang = language_of([heard[0] for _, heard in found.values() if heard]) \
+        or max(found, key=lambda lang: (found[lang][0], lang == "es"))
+    print("(language %s; google: %s)" % (lang, " / ".join("%s %.2f %s" % (l, c, h[:1]) for l, (c, h) in found.items())), flush=True)
+    return found[lang][1], lang
+
+
+# Google's readings of real test clips, Spanish reading first.
+assert language_of(["Where is the capital of Friends", "what is the capital of France"]) == "en"
+assert language_of(["Tell me a jo", "tell me a joke"]) == "en"
+assert language_of(["Cuál es la capital de Francia", "cual es la capital de Francia"]) == "es"
+assert language_of(["me gusta mucho la música", "me gusta mucho La Musica"]) == "es"
+assert language_of(["Hello", "hello"]) == "en" and language_of(["Hola", "Bola"]) == "es"
 
 
 class CozmoGone(Exception):
@@ -251,13 +296,19 @@ def connect():
 
 NOT_HEARD = "No te pude escuchar."
 DAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+# Every fixed line needs its English version (say.ENGLISH), said after an English question.
+assert set(FIXED_LINES + touch_lines() + (NOT_HEARD,)) <= set(ENGLISH)
 
 
-def question(heard):
-    """What the model is sent: the time (the model has no clock) and the guesses at what was said."""
+def question(heard, lang):
+    """What the model is sent: the time (the model has no clock) and the guesses at what was said,
+    the date and time in the question's language."""
     now = time.localtime()
-    return "[%s %d/%d/%d, %s] %s" % (
-        DAYS[now.tm_wday], now.tm_mday, now.tm_mon, now.tm_year, spoken_time(now.tm_hour, now.tm_min), " | ".join(heard))
+    if lang == "en":
+        when = "%s %d %s" % (time.strftime("%A", now), now.tm_mday, time.strftime("%B %Y, ", now))
+    else:
+        when = "%s %d/%d/%d, " % (DAYS[now.tm_wday], now.tm_mday, now.tm_mon, now.tm_year)
+    return "[%s%s] %s" % (when, spoken_time(now.tm_hour, now.tm_min, lang), " | ".join(heard))
 
 
 
@@ -326,8 +377,9 @@ def converse(cli, model, test_wav):
         heard = []
         if audio:
             try:
-                heard = transcribe(audio, rate)
+                heard, lang = transcribe(audio, rate)
                 transcribed = time.time()
+                set_language(lang)  # his answer, and his fixed lines from now on, in that language
             except sr.RequestError as e:
                 print("(Google speech recognition failed: %s)" % e, flush=True)
                 stop_looking()
@@ -342,7 +394,7 @@ def converse(cli, model, test_wav):
                 raise CozmoGone
             print("you>", " | ".join(heard), flush=True)
             start = time.time()
-            reply, mood = answer(question(heard))
+            reply, mood = answer(question(heard, lang), lang)
             stop_looking()  # the answer is ready: hold still and talk
             # Battery logged too: a low battery may be why he once went silent.
             print("cozmo> (%.1f s, battery %.2f V)" % (time.time() - start, cli.battery_voltage), reply, "[%s]" % mood if mood else "", flush=True)

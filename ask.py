@@ -54,6 +54,9 @@ SEARCH = re.compile(r"^\W*BUSCAR\W*(.+)", re.I | re.S)  # the model asking for a
 SEARCH_PERSONA = ("Sos Cozmo, un robotito argentino. Respondé en una sola frase corta, con vos: el dato que "
                   "te preguntaron, redondeado, sin fechas, decimales ni términos técnicos (\"Unos tres mil setecientos "
                   "dólares la onza.\"). Palabras reales, sin símbolos. Si no lo encontrás, decí que no lo encontraste.")
+SEARCH_PERSONA_EN = ("You are Cozmo, a little Argentine robot. Answer in one short English sentence: the fact asked, "
+                     "rounded, with no dates, decimals or technical terms (\"About three thousand seven hundred dollars "
+                     "an ounce.\"). Real words, no symbols. If you can't find it, say you couldn't find it.")
 
 
 # Lines he always says word for word: recorded once (say.record_lines), so they play at once.
@@ -133,12 +136,12 @@ def send(connection, body, headers):
         connection.close()
 
 
-def ask(text):
-    """Ask GPT-OSS 20B on Groq. If it answers "BUSCAR: words" (it lacks the facts), ask again with
+def ask(text, lang="es"):
+    """Ask GPT-OSS 120B on Groq. If it answers "BUSCAR: words" (it lacks the facts), ask again with
     web search on; the connection for that second call is opened while the first one thinks."""
     global _connection
     if wants_web(text):
-        return searched(model(text, search=True))
+        return searched(model(text, search=True, lang=lang))
     spare = _opener.submit(connect)
     reply = model(text)
     if not SEARCH.match(reply):
@@ -146,7 +149,7 @@ def ask(text):
         return reply
     print("(looking it up: %s)" % SEARCH.match(reply).group(1).split("\n")[0].strip(), flush=True)
     _connection = spare
-    return searched(model(text, search=True))
+    return searched(model(text, search=True, lang=lang))
 
 
 def searched(reply):
@@ -154,7 +157,7 @@ def searched(reply):
     return NOT_FOUND if SEARCH.match(reply) else reply
 
 
-def model(text, search=False):
+def model(text, search=False, lang="es"):
     """One request to GPT-OSS 20B on Groq; with search, it may use Groq's browser search.
     Adds its time and tokens to TIMES."""
     with open(os.path.join(BRAIN_DIR, "persona.md")) as f:
@@ -163,7 +166,10 @@ def model(text, search=False):
         key = f.read().strip()
     if search:
         # Every search step re-reads the instructions, so a short version saves about 1,000 tokens.
-        persona, text = SEARCH_PERSONA, text + "\n(Buscalo en la web y respondé con lo que encuentres.)"
+        persona, text = (SEARCH_PERSONA_EN, text + "\n(Search the web and answer with what you find.)") if lang == "en" \
+            else (SEARCH_PERSONA, text + "\n(Buscalo en la web y respondé con lo que encuentres.)")
+    elif lang == "en":
+        text += "\n(Answer in English.)"  # the Spanish persona otherwise pulls some answers into Spanish
     body = {**(SEARCH_MODEL if search else MODEL), "max_completion_tokens": MAX_TOKENS,
             "messages": [{"role": "system", "content": persona}] + ([] if search else recent_talk())
                         + [{"role": "user", "content": text}]}
@@ -208,10 +214,13 @@ def number_words(n):
     return UNITS[n] if n < 30 else TENS[n // 10] + ("" if n % 10 == 0 else " y " + UNITS[n % 10])
 
 
-def spoken_time(hour, minute):
-    """The time as said aloud: "es la una y veintidós de la tarde". Done here, not by the model:
-    GPT-OSS said "son las una" and 15:45 as "las cuatro y cuarto", even when given the words."""
+def spoken_time(hour, minute, lang="es"):
+    """The time as said aloud: "es la una y veintidós de la tarde", or "it's 1:22 PM" in English
+    (Google's English voice reads that right). Done here, not by the model: GPT-OSS said
+    "son las una" and 15:45 as "las cuatro y cuarto", even when given the words."""
     twelve = hour % 12 or 12
+    if lang == "en":
+        return "it's %d:%02d %s" % (twelve, minute, "AM" if hour < 12 else "PM")
     start = "es la una" if twelve == 1 else "son las " + number_words(twelve)
     rest = {0: " en punto", 15: " y cuarto", 30: " y media"}.get(minute, " y " + number_words(minute))
     part = "de la madrugada" if hour < 6 else "de la mañana" if hour < 12 else "del mediodía" if hour < 13 \
@@ -220,15 +229,16 @@ def spoken_time(hour, minute):
 
 
 # Only the bare question: "a qué hora juega River" or "qué hora es en Japón" go to the model.
-TIME_QUESTION = re.compile(r"^\W*(?:(?:a|ah|y|che)[\s,]+)?qu[eé]\s+hora\s+(?:es|son)\W*$", re.I)
+TIME_QUESTION = re.compile(r"^\W*(?:(?:a|ah|y|che)[\s,]+)?qu[eé]\s+hora\s+(?:es|son)\W*$"
+                           r"|^\W*(?:what\s+time\s+is\s+it|what(?:'s|\s+is)\s+the\s+time)\W*$", re.I)
 
 
-def time_answer(text):
+def time_answer(text, lang="es"):
     """ "¿Qué hora es?" answered here, always right and with no model call. A reply, or None."""
     if not TIME_QUESTION.match(heard_first(text)):
         return None
     now = time.localtime()
-    said = spoken_time(now.tm_hour, now.tm_min)
+    said = spoken_time(now.tm_hour, now.tm_min, lang)
     return said[0].upper() + said[1:] + ".", ""
 
 
@@ -236,8 +246,9 @@ def time_answer(text):
 # without the model; the notes ride along with every question, a few tokens each, so they are capped.
 MEMORY = os.path.join(BRAIN_DIR, "memory.txt")
 MAX_NOTES = 15
-REMEMBER = re.compile(r"^(?:acordate|acuérdate|acuerdate|recordá|recorda|recuerda)\b(?:\s+de)?(?:\s+que)?\s+(.+)", re.I)
-FORGET = re.compile(r"^(?:olvidate|olvídate|olvida)\b.*\btodo\b", re.I)
+REMEMBER = re.compile(r"^(?:acordate|acuérdate|acuerdate|recordá|recorda|recuerda)\b(?:\s+de)?(?:\s+que)?\s+(.+)"
+                      r"|^remember\b(?:\s+that)?\s+(.+)", re.I)
+FORGET = re.compile(r"^(?:olvidate|olvídate|olvida)\b.*\btodo\b|^forget\b.*\beverything\b", re.I)
 
 
 def notes():
@@ -257,7 +268,7 @@ def memory_command(text):
         return FORGOT, "neutral"
     found = REMEMBER.match(heard)
     if found:
-        kept = (notes() + [found.group(1).rstrip(".")])[-MAX_NOTES:]  # the oldest note goes first
+        kept = (notes() + [(found.group(1) or found.group(2)).rstrip(".")])[-MAX_NOTES:]  # the oldest note goes first
         with open(MEMORY, "w") as f:
             f.write("\n".join(kept) + "\n")
         return REMEMBERED, "feliz"
@@ -283,17 +294,18 @@ def recent_talk():
 TIMES = {}  # the last question: clock times "sent" and "done", Groq's own "model" seconds, "tokens"
 
 
-def answer(text):
-    """Ask Groq. Returns (words to say, mood word or ""): always something to say."""
+def answer(text, lang="es"):
+    """Ask Groq. Returns (words to say, mood word or ""): always something to say. lang ("es" or
+    "en") is the question's language; the model answers in it on its own."""
     TIMES.clear()
-    command = memory_command(text) or time_answer(text)
+    command = memory_command(text) or time_answer(text, lang)
     if command:
         return command
     remembered = notes()
     if remembered:
         text += "\n[Notas: " + "; ".join(remembered) + "]"
     try:
-        reply = ask(text)
+        reply = ask(text, lang)
     except OutOfTokens as e:
         print("groq: out of free allowance:", e, flush=True)
         return NO_TOKENS, ""
@@ -313,6 +325,8 @@ assert split_reply("Hola") == ("Hola", "")
 assert clean(["Sí 😀"]) == "Sí"
 
 assert REMEMBER.match("Acordate que me llamo Ana").group(1) == "me llamo Ana"
+assert REMEMBER.match("Remember that my name is Ana").group(2) == "my name is Ana"
+assert FORGET.match("forget everything") and not REMEMBER.match("do you remember me")
 assert REMEMBER.match("acordate de comprar pan").group(1) == "comprar pan"
 assert not REMEMBER.match("te acordás de mí") and FORGET.match("olvidate de todo") and not FORGET.match("olvidate de eso")
 
@@ -320,6 +334,8 @@ assert spoken_time(13, 22) == "es la una y veintidós de la tarde"
 assert spoken_time(15, 45) == "son las tres y cuarenta y cinco de la tarde"
 assert spoken_time(0, 0) == "son las doce en punto de la madrugada"
 assert spoken_time(21, 30) == "son las nueve y media de la noche"
+assert spoken_time(13, 5, "en") == "it's 1:05 PM" and spoken_time(0, 0, "en") == "it's 12:00 AM"
+assert TIME_QUESTION.match("What time is it?") and TIME_QUESTION.match("what's the time") and not TIME_QUESTION.match("what time is it in Japan")
 assert TIME_QUESTION.match("qué hora es") and TIME_QUESTION.match("A qué hora es?") and TIME_QUESTION.match("che, qué hora son")
 assert not TIME_QUESTION.match("a qué hora juega River") and not TIME_QUESTION.match("qué hora es en Japón")
 assert SEARCH.match("BUSCAR: atardecer hoy Buenos Aires").group(1) == "atardecer hoy Buenos Aires"

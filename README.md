@@ -18,8 +18,8 @@
 
 [Cozmo](https://en.wikipedia.org/wiki/Cozmo) is a small toy robot made by Anki. Anki closed in 2019
 and took his app with it. cozmo-oss turns him into a voice assistant that runs on a Raspberry Pi, a
-small, cheap computer. You say "Cozmo" and ask anything in Spanish. He looks at you, answers out
-loud in about a second and shows his mood with his eyes.
+small, cheap computer. You say "Cozmo" and ask anything in Spanish or English. He looks at you,
+answers out loud in your language in about a second and shows his mood with his eyes.
 
 
 ## How it works
@@ -30,8 +30,9 @@ loud in about a second and shows his mood with his eyes.
 2. **Listening**: his eyes open wide. His camera finds your face with the YuNet face detector and
    he turns his head to follow you. Your question starts after 0.4 s of speech and ends after 1 s
    of silence.
-3. **Understanding**: Google's speech recognition, set to Argentine Spanish, turns your question
-   into text and returns up to three guesses.
+3. **Understanding**: Google's speech recognition turns your question into text twice at once, as
+   Argentine Spanish and as English. Common words like "the" or "qué" pick the language, and he
+   answers in it.
 4. **Answering**: the Pi sends the text to GPT-OSS 120B, an open AI model from OpenAI, which runs
    for free on [Groq](https://groq.com)'s servers. The Pi adds his personality (`brain/persona.md`),
    the last few minutes of conversation and any notes you asked him to keep. When the model needs
@@ -47,7 +48,7 @@ How the project was built, step by step: [docs/timeline.md](docs/timeline.md).
 
 ## What it does
 
-- **Answers questions** out loud in Argentine Spanish, in about a second.
+- **Answers questions** out loud in Argentine Spanish or English, in about a second.
 - **Looks at you**: finds your face with his camera and follows you while you talk.
 - **Shows his mood** with animated eyes: happy, sad, angry, scared, surprised and more.
 - **Searches the web** for news, prices or the weather.
@@ -198,8 +199,8 @@ The log is `~/cozmo.log`. After changing the code, kill the Python process alone
   Offline he says his pre-recorded lines in a robotic fallback voice.
 - **For many web searches in a row.** Groq's free tier allows 8,000 tokens a minute and a search
   uses 4,000–10,000, so the question after a search may wait a few seconds.
-- **In languages other than Spanish**, unless you change his personality file, the voice and the
-  wake word.
+- **In languages other than Spanish and English**, unless you change his personality file, the
+  voices and the speech recognition languages.
 - **To read his lift position.** PyCozmo reports 0 mm on this robot.
 
 ## Credits
