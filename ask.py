@@ -143,7 +143,7 @@ def ask(text, lang="es"):
     if wants_web(text):
         return searched(model(text, search=True, lang=lang))
     spare = _opener.submit(connect)
-    reply = model(text)
+    reply = model(text, lang=lang)
     if not SEARCH.match(reply):
         spare.add_done_callback(lambda f: f.exception() or f.result().close())  # not needed
         return reply
