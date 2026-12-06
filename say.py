@@ -193,14 +193,14 @@ def spin(cli):
     # His name is confirmed only once a phrase ends: said in one breath with the question, he
     # wakes as you finish. Keep his wide eyes up a moment, or they would only flash.
     before = _face
+    speed = KNOT_STEP_DEGREES / SPINNER_SECONDS  # degrees a second, clockwise (negative angles)
+    frames = [eyes_to_knot(before, k / TRANSITION_FRAMES, -speed * k / 30) for k in range(TRANSITION_FRAMES + 1)]
+    angle = -speed * TRANSITION_FRAMES / 30
     time.sleep(max(0.0, _awe_at + AWE_HOLD_SECONDS - time.monotonic()))
-    with _screen:
+    with _screen:  # checked and taken in one go: a quick answer (offline line) may already be up
         if _face is not before:
             return  # something else took the screen meanwhile
-    speed = KNOT_STEP_DEGREES / SPINNER_SECONDS  # degrees a second, clockwise (negative angles)
-    frames = [eyes_to_knot(_face, k / TRANSITION_FRAMES, -speed * k / 30) for k in range(TRANSITION_FRAMES + 1)]
-    angle = -speed * TRANSITION_FRAMES / 30
-    show(cli, frames[0])  # takes the screen (and cancels any countdown to resting eyes)
+        show(cli, frames[0])  # takes the screen (and cancels any countdown to resting eyes)
     for frame in frames[1:]:
         time.sleep(1 / 30)
         with _screen:
