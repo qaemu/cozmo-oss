@@ -53,7 +53,7 @@ DOZE_FRAMES = 45  # frames (1.5 s) for his eyes to droop and close while falling
 SLEEP_REFRESH_SECONDS = 15  # while asleep, he switches between two sleeping faces this often
 SLEEP_BREATH_PIXELS = 4  # how much lower his eyes sit in the second sleeping face (of 64 rows)
 SLEEPY_SECONDS = 4  # how long his eyes stay heavy before he jolts awake, and again before he sleeps
-WAKE_FRAMES = 15  # frames (0.5 s) for his eyes to open wide when his name wakes him from sleep
+WAKE_FRAMES = 8  # frames (0.27 s) for his eyes to open wide when his name wakes him from sleep
 AWE_HOLD_SECONDS = 0.5  # his wide eyes show at least this long before the thinking knot
 
 # His moods, as the model names them ("[feliz]" at the end of an answer), and the eye expression

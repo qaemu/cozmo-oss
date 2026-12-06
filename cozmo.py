@@ -37,7 +37,7 @@ WAKE_PHRASES = ["cosmo"]
 # Sound-alike words the wake listener may hear instead, so they do not wake him.
 # Remove one if he starts ignoring his name.
 DECOYS = ["cosmos", "como", "cosa", "cosas"]
-WAKE_CONFIDENCE = 0.6  # 0..1; raise if he wakes by mistake, lower if he ignores you
+WAKE_CONFIDENCE = 0.45  # 0..1; raise if he wakes by mistake, lower if he ignores you (was 0.6: missed calls from across the room)
 # Words that make him listen tentatively, with Google confirming the name afterwards (see
 # confirm_name()). "como" was one, since "cozmo" is often heard so, but every "como" or "cómo" in a
 # nearby conversation woke him (awe eyes, head hunting for a face): dropped on 2026-11-25.
@@ -67,7 +67,7 @@ QUIET_SECONDS = 1.0  # the question ends after this much silence
 QUESTION_START_SECONDS = 0.4  # this much speech after his name starts the question
 # Speech is anything this many times louder than the room's background, and at least
 # MIN_SPEECH_LEVEL. Lower SPEECH_FACTOR if he misses quiet speech, raise it in a noisy room.
-SPEECH_FACTOR = 2  # was 3; lowered with the mic at full gain, so quiet speech counts
+SPEECH_FACTOR = 1.5  # was 3, then 2; lowered so a question from across the room counts as speech
 MIN_SPEECH_LEVEL = 400
 MAX_COMMAND_SECONDS = 6  # give up waiting for the question after this long
 MAX_QUESTION_SECONDS = 12  # longest question recorded
