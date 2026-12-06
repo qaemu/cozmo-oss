@@ -113,25 +113,18 @@ Cozmo, the Pi and the microphone sit on your desk; the Pi reaches Google and Gro
 
 ```mermaid
 flowchart TB
-    subgraph desk["On your desk"]
-        direction LR
-        cozmo["<b>Cozmo</b><br/>screen, speaker, camera,<br/>motors, sensors"]
-        pi["<b>Raspberry Pi 3B+</b><br/>wake word (Vosk)<br/>face tracking (YuNet)<br/>eyes, memory, time"]
-        mic["USB microphone"]
-        mic -- "your voice (USB)" --> pi
-        pi -- "eye pictures, his voice,<br/>head and lift moves<br/>(his Wi-Fi)" --> cozmo
-        cozmo -- "camera frames,<br/>sensors, battery<br/>(his Wi-Fi)" --> pi
-    end
-    pi <-- Ethernet --> router["Your router"]
-    subgraph cloud["Internet"]
-        direction LR
-        google["<b>Google servers</b><br/>speech recognition<br/>text to speech"]
-        groq["<b>Groq servers</b><br/>GPT-OSS 120B: answers<br/>GPT-OSS 20B: web search"]
-    end
-    router -- "your question (audio),<br/>his answer (text)" --> google
-    google -- "your question (text),<br/>his voice (audio)" --> router
-    router -- "your question, his personality,<br/>recent talk, notes" --> groq
-    groq -- "his answer<br/>and mood word" --> router
+    mic["<b>Microphone</b>"]
+    cozmo["<b>Cozmo</b><br/>looks, talks, moves"]
+    pi["<b>Raspberry Pi</b><br/>runs everything"]
+    google["<b>Google</b><br/>voice to text,<br/>text to voice"]
+    groq["<b>Groq</b><br/>writes his answers"]
+    mic -- "your voice" --> pi
+    cozmo -- "camera, sensors" --> pi
+    pi -- "face, voice, moves" --> cozmo
+    pi -- "your voice, his words" --> google
+    google -- "your words, his voice" --> pi
+    pi -- "your question" --> groq
+    groq -- "his answer" --> pi
 ```
 
 ## Install
