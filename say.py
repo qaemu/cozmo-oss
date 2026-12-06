@@ -270,6 +270,8 @@ def play(cli, steps):
         if morph(cli, face, frames=frames) is None:
             return False  # he heard his name meanwhile: the thinking face wins
         time.sleep(hold)
+        if _owner is not threading.current_thread():
+            return False  # taken while holding: the next step must not grab the screen back
     return True
 
 
