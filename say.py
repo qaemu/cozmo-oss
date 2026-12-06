@@ -278,10 +278,11 @@ def play(cli, steps):
 def morph(cli, expression, seconds=None, frames=MORPH_FRAMES):
     """Move his eyes smoothly from the face on screen to this expression, or to (face numbers,
     neutral share), from neutral when the screen shows something else. Returns the final picture."""
-    global _owner
+    global _owner, _face
     with _screen:
         _owner = me = threading.current_thread()
         start, start_neutral = _face or face_numbers(expressions.Neutral)
+        _face = (start, start_neutral)  # a new object at once: the knot, about to start, sees the screen is taken
     end, end_neutral = expression if isinstance(expression, tuple) else face_numbers(expression)
     for frame in range(1, frames + 1):
         t = frame / frames
