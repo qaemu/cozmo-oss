@@ -110,85 +110,27 @@ lee y escribe un modelo de IA, y los planes gratuitos limitan cuántos podés us
 
 ## Instalación
 
-Necesitás:
+Necesitás un **Cozmo de Anki** con su cargador, una **Raspberry Pi 3B+** o más nueva con Raspberry
+Pi OS, conectada por **Ethernet** (Cozmo ocupa su Wi-Fi), un **micrófono USB** (sirve el de una
+webcam) y una **clave de API de Groq** gratuita de [console.groq.com](https://console.groq.com).
 
-- un **Cozmo de Anki** con su cargador;
-- una **Raspberry Pi 3B+** o más nueva con Raspberry Pi OS / Debian, conectada por **Ethernet**
-  (Cozmo ocupa su Wi-Fi);
-- un **micrófono USB** (sirve el de una webcam; este armado usa una Logitech C925e);
-- una **clave de API de Groq** gratuita, el código secreto que le permite al programa usar Groq,
-  de [console.groq.com](https://console.groq.com).
-
-Paquetes del sistema, código y entorno de Python:
+En la Pi, corré:
 
 ```bash
-sudo apt update && sudo apt install -y python3-venv espeak-ng flac alsa-utils git
-git clone https://github.com/qaemu/cozmo-oss.git ~/cozmo
-python3 -m venv ~/cozmo-venv
-~/cozmo-venv/bin/pip install -r ~/cozmo/requirements.txt
+curl -fsSL https://raw.githubusercontent.com/qaemu/cozmo-oss/main/install.sh | bash
 ```
 
-Modelos (palabra de activación y detector de caras):
-
-```bash
-mkdir -p ~/cozmo/models && cd ~/cozmo/models
-wget https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip
-unzip vosk-model-small-es-0.42.zip && rm vosk-model-small-es-0.42.zip
-wget https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
-```
-
-### Conectarse al Wi-Fi de Cozmo
-
-Poné a Cozmo en su cargador y subí y bajá su brazo. Su pantalla muestra el nombre de su red
-(`Cozmo_XXXXXX`) y la contraseña. Después:
-
-```bash
-sudo nmcli dev wifi connect Cozmo_XXXXXX password <la-de-su-pantalla>
-sudo nmcli con modify Cozmo_XXXXXX 802-11-wireless.powersave 2
-```
-
-La segunda línea apaga el ahorro de energía del Wi-Fi, que lo desconectaba. Poné el mismo nombre
-en `COZMO_WIFI` dentro de `run.sh`. `run.sh` revisa su Wi-Fi cada 15 s y lo reconecta. Para que
-pueda reconectarlo sin contraseña, agregá esta regla de polkit (un permiso del sistema) para el
-usuario `pi`:
-
-```bash
-sudo tee /etc/polkit-1/rules.d/50-pi-network.rules > /dev/null <<'EOF'
-polkit.addRule(function(action, subject) {
-    if (action.id.indexOf("org.freedesktop.NetworkManager.") == 0 && subject.user == "pi") {
-        return polkit.Result.YES;
-    }
-});
-EOF
-```
-
-### Clave y micrófono
-
-```bash
-read -rsp "Clave de Groq: " k && printf %s "$k" > ~/.groq_key && chmod 600 ~/.groq_key && echo
-```
-
-La clave vive en `~/.groq_key` en la Pi y queda fuera del repositorio. Buscá tu micrófono con
-`arecord -L` y ponelo en `MIC_DEVICE` dentro de `cozmo.py` (por ejemplo `plughw:C925e`). `run.sh`
-sube al máximo la ganancia del micrófono de la webcam; cambiá esa línea si usás otro.
+[`install.sh`](../install.sh) instala los paquetes, el código y los modelos, se conecta al Wi-Fi de
+Cozmo, elige tu micrófono, guarda tu clave en `~/.groq_key` (fuera del repositorio) y lo arranca en
+cada encendido. Te pide tu contraseña (sudo), el nombre y la contraseña de la red de Cozmo (subí y
+bajá su brazo en el cargador para verlos) y tu clave de Groq. Si lo corrés de nuevo, saltea lo que
+ya está hecho.
 
 ## Primeros pasos
 
-Corrélo en primer plano:
-
-```bash
-~/cozmo-venv/bin/python -u ~/cozmo/cozmo.py
-```
-
-Cuando muestre `listening: say "cosmo"`, decí *"Cosmo, ¿cuál es la capital de Francia?"*. Después
-probá *"Cosmo, ¿cómo estás?"*, *"Cosmo, buscá en Google el precio del oro"*, *"Cosmo, acordate
-que me llamo Ana"* o levantalo.
-
-Para que arranque cada vez que prendés la Pi:
-
-```bash
-(crontab -l 2>/dev/null; echo '@reboot $HOME/cozmo/run.sh') | crontab -
-```
+Cuando termine el instalador, decí *"Cosmo, ¿cuál es la capital de Francia?"* o en inglés
+*"Cosmo, what's the capital of France?"*. Después probá *"Cosmo, buscá en Google el precio del
+oro"*, *"Cosmo, acordate que me llamo Ana"* o levantalo.
 
 El registro está en `~/cozmo.log`. Después de cambiar el código, cerrá solo el proceso de Python
 (`pkill -f "[c]ozmo/cozmo.py"`) y `run.sh` lo vuelve a arrancar en 5 s. La Pi lee

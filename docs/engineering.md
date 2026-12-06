@@ -101,6 +101,7 @@ The hard problems came from physical limits, and the fixes live in code.
 | `touch.py` | Reactions to being picked up, dropped, shaken, turned over, low battery |
 | `brain/persona.md` | His personality and answer rules (the Pi reads it on each question, so edits apply live) |
 | `run.sh` | Runs at boot: microphone gain, Wi-Fi watchdog, restart loop, log |
+| `install.sh` | One-command setup on the Pi: packages, code, models, Cozmo's Wi-Fi, microphone, Groq key, start at boot |
 
 ## Things to tune
 

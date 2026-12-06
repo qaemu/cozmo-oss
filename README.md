@@ -109,87 +109,28 @@ reads and writes, and free plans cap how many you get.
 
 ## Install
 
-You need:
+You need an **Anki Cozmo** and his charger, a **Raspberry Pi 3B+** or newer with Raspberry Pi OS,
+online through **Ethernet** (Cozmo takes its Wi-Fi), a **USB microphone** (a webcam's works) and a
+free **Groq API key** from [console.groq.com](https://console.groq.com).
 
-- an **Anki Cozmo** and his charger;
-- a **Raspberry Pi 3B+** or newer with Raspberry Pi OS / Debian, online through **Ethernet** (Cozmo
-  takes its Wi-Fi);
-- a **USB microphone** (a webcam's works; this build uses a Logitech C925e);
-- a free **Groq API key**, the secret code that lets the program use Groq, from
-  [console.groq.com](https://console.groq.com).
-
-System packages, code and Python environment:
+On the Pi, run:
 
 ```bash
-sudo apt update && sudo apt install -y python3-venv espeak-ng flac alsa-utils git
-git clone https://github.com/qaemu/cozmo-oss.git ~/cozmo
-python3 -m venv ~/cozmo-venv
-~/cozmo-venv/bin/pip install -r ~/cozmo/requirements.txt
+curl -fsSL https://raw.githubusercontent.com/qaemu/cozmo-oss/main/install.sh | bash
 ```
 
-Models (wake word and face detector):
-
-```bash
-mkdir -p ~/cozmo/models && cd ~/cozmo/models
-wget https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip
-unzip vosk-model-small-es-0.42.zip && rm vosk-model-small-es-0.42.zip
-wget https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
-```
-
-### Join Cozmo's Wi-Fi
-
-Put Cozmo on his charger and raise and lower his lift. His screen shows his network name
-(`Cozmo_XXXXXX`) and password. Then:
-
-```bash
-sudo nmcli dev wifi connect Cozmo_XXXXXX password <shown-on-his-screen>
-sudo nmcli con modify Cozmo_XXXXXX 802-11-wireless.powersave 2
-```
-
-The second line turns off Wi-Fi power saving, which made him drop off. Put the same name in
-`COZMO_WIFI` inside `run.sh`. `run.sh` checks his Wi-Fi every 15 s and reconnects it. To let it
-reconnect without a password, add this polkit rule (a system permission) for the `pi` user:
-
-```bash
-sudo tee /etc/polkit-1/rules.d/50-pi-network.rules > /dev/null <<'EOF'
-polkit.addRule(function(action, subject) {
-    if (action.id.indexOf("org.freedesktop.NetworkManager.") == 0 && subject.user == "pi") {
-        return polkit.Result.YES;
-    }
-});
-EOF
-```
-
-### Key and microphone
-
-```bash
-read -rsp "Groq key: " k && printf %s "$k" > ~/.groq_key && chmod 600 ~/.groq_key && echo
-```
-
-The key lives in `~/.groq_key` on the Pi and stays out of the repository. Find your microphone with
-`arecord -L` and set `MIC_DEVICE` in `cozmo.py` (for example `plughw:C925e`). `run.sh` sets the
-webcam microphone's gain to the maximum; edit that line for another microphone.
+[`install.sh`](install.sh) installs the packages, code and models, joins Cozmo's Wi-Fi, picks your
+microphone, saves your key in `~/.groq_key` (outside the repository) and starts him at every boot.
+It asks for your password (sudo), Cozmo's network name and password (raise and lower his lift on the
+charger to see them) and your Groq key. Running it again skips what is already done.
 
 ## Quick start
 
-Run it in the foreground:
+When the installer finishes, say *"Cozmo, ¿cuál es la capital de Francia?"* ("what's the capital of
+France?") or *"Cozmo, what's the capital of France?"*. Then try *"Cozmo, buscá en Google el precio
+del oro"* ("google the price of gold"), *"Cozmo, remember that my name is Ana"*, or pick him up.
 
-```bash
-~/cozmo-venv/bin/python -u ~/cozmo/cozmo.py
-```
-
-When it prints `listening: say "cozmo"`, say *"Cozmo, ¿cuál es la capital de Francia?"* ("what's
-the capital of France?"). Then try *"Cozmo, ¿cómo estás?"* ("how are you?"), *"Cozmo, buscá en
-Google el precio del oro"* ("google the price of gold"), *"Cozmo, acordate que me llamo Ana"*
-("remember that my name is Ana"), or pick him up.
-
-To start him at every boot:
-
-```bash
-(crontab -l 2>/dev/null; echo '@reboot $HOME/cozmo/run.sh') | crontab -
-```
-
-The log is `~/cozmo.log`. After changing the code, kill the Python process alone
+His log is `~/cozmo.log`. After changing the code, kill the Python process alone
 (`pkill -f "[c]ozmo/cozmo.py"`) and `run.sh` starts it again within 5 s. The Pi reads
 `brain/persona.md`, his personality, on each question, so your edits apply from the next answer.
 
