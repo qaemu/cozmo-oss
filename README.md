@@ -19,8 +19,8 @@
 
 [Cozmo](https://en.wikipedia.org/wiki/Cozmo) is a small toy robot made by Anki. Anki closed in 2019
 and took his app with it. cozmo-oss turns him into a voice assistant that runs on a Raspberry Pi, a
-small, cheap computer. You say "Cozmo" and ask anything in Spanish or English. He looks at you,
-answers out loud in your language in about a second and shows his mood with his eyes.
+small, cheap computer. You say "Cozmo" and ask anything, in Spanish or English, whichever you set. He looks at
+you, answers out loud in about a second and shows his mood with his eyes.
 
 
 ## How it works
@@ -31,9 +31,8 @@ answers out loud in your language in about a second and shows his mood with his 
 2. **Listening**: his eyes open wide. His camera finds your face with the YuNet face detector and
    he turns his head to follow you. Your question starts after 0.4 s of speech and ends after 1 s
    of silence.
-3. **Understanding**: Google's speech recognition turns your question into text twice at once, as
-   Argentine Spanish and as English. Common words like "the" or "qué" pick the language, and he
-   answers in it.
+3. **Understanding**: Google's speech recognition turns your question into text, in Argentine
+   Spanish or English, the language you set. He answers in that language too.
 4. **Answering**: the Pi sends the text to GPT-OSS 120B, an open AI model from OpenAI, which runs
    for free on [Groq](https://groq.com)'s servers. The Pi adds his personality (`brain/persona.md`),
    the last few minutes of conversation and any notes you asked him to keep. When the model needs
@@ -145,12 +144,22 @@ curl -fsSL https://raw.githubusercontent.com/qaemu/cozmo-oss/main/install.sh | b
 [`install.sh`](install.sh) installs the packages, code and models, joins Cozmo's Wi-Fi, picks your
 microphone, saves your key in `~/.groq_key` (outside the repository) and starts him at every boot.
 It asks for your password (sudo), Cozmo's network name and password (raise and lower his lift on the
-charger to see them) and your Groq key. Running it again skips what is already done.
+charger to see them), your Groq key and his language. Running it again skips what is already done.
+
+### Language
+
+Cozmo hears and speaks one language at a time, Spanish or English. To change it, run:
+
+```bash
+~/cozmo/language.sh en
+```
+
+Use `es` for Spanish. It applies from the next question, with no restart.
 
 ## Quick start
 
-When the installer finishes, say *"Cozmo, ¿cuál es la capital de Francia?"* ("what's the capital of
-France?") or *"Cozmo, what's the capital of France?"*. Then try *"Cozmo, buscá en Google el precio
+When the installer finishes, say *"Cozmo, what's the capital of France?"* in English, or
+*"Cozmo, ¿cuál es la capital de Francia?"* in Spanish. Then try *"Cozmo, buscá en Google el precio
 del oro"* ("google the price of gold"), *"Cozmo, remember that my name is Ana"*, or pick him up.
 
 His log is `~/cozmo.log`. After changing the code, kill the Python process alone

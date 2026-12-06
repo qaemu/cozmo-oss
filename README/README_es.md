@@ -20,7 +20,8 @@
 [Cozmo](https://en.wikipedia.org/wiki/Cozmo) es un robot de juguete chiquito hecho por Anki. Anki
 cerró en 2019 y se llevó su app. cozmo-oss lo convierte en un asistente de voz que corre en una
 Raspberry Pi, una computadora chiquita y barata. Decís "Cosmo" y preguntás lo que quieras, en español o en
-inglés. Te mira, responde en voz alta en tu idioma en un segundo y te muestra su ánimo con los ojos.
+inglés, según lo que configures. Te mira, responde en voz alta en un segundo y te muestra su ánimo
+con los ojos.
 
 
 ## Cómo funciona
@@ -30,9 +31,8 @@ inglés. Te mira, responde en voz alta en tu idioma en un segundo y te muestra s
    ("cosmos", "cosas"), así que una charla común no lo despierta.
 2. **Escucha**: abre grandes los ojos. Su cámara encuentra tu cara con el detector YuNet y él gira
    la cabeza para seguirte. Tu pregunta empieza tras 0,4 s de habla y termina tras 1 s de silencio.
-3. **Comprensión**: el reconocimiento de voz de Google pasa tu pregunta a texto dos veces a la vez,
-   en español rioplatense y en inglés. Palabras comunes como "qué" o "the" eligen el idioma, y él
-   responde en ese.
+3. **Comprensión**: el reconocimiento de voz de Google pasa tu pregunta a texto, en español
+   rioplatense o en inglés, el idioma que configuraste. Él responde en ese mismo idioma.
 4. **Respuesta**: la Pi manda el texto a GPT-OSS 120B, un modelo de IA abierto de OpenAI, que corre
    gratis en los servidores de [Groq](https://groq.com). La Pi suma su personalidad
    (`brain/persona.md`), los últimos minutos de charla y las notas que le pediste que guarde. Si el
@@ -146,12 +146,22 @@ curl -fsSL https://raw.githubusercontent.com/qaemu/cozmo-oss/main/install.sh | b
 [`install.sh`](../install.sh) instala los paquetes, el código y los modelos, se conecta al Wi-Fi de
 Cozmo, elige tu micrófono, guarda tu clave en `~/.groq_key` (fuera del repositorio) y lo arranca en
 cada encendido. Te pide tu contraseña (sudo), el nombre y la contraseña de la red de Cozmo (subí y
-bajá su brazo en el cargador para verlos) y tu clave de Groq. Si lo corrés de nuevo, saltea lo que
-ya está hecho.
+bajá su brazo en el cargador para verlos), tu clave de Groq y su idioma. Si lo corrés de nuevo,
+saltea lo que ya está hecho.
+
+### Idioma
+
+Cozmo escucha y habla un idioma por vez, español o inglés. Para cambiarlo, corré:
+
+```bash
+~/cozmo/language.sh es
+```
+
+Usá `en` para inglés. Rige desde la próxima pregunta, sin reiniciar.
 
 ## Primeros pasos
 
-Cuando termine el instalador, decí *"Cosmo, ¿cuál es la capital de Francia?"* o en inglés
+Cuando termine el instalador, decí *"Cosmo, ¿cuál es la capital de Francia?"*, o en inglés
 *"Cosmo, what's the capital of France?"*. Después probá *"Cosmo, buscá en Google el precio del
 oro"*, *"Cosmo, acordate que me llamo Ana"* o levantalo.
 

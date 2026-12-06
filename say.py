@@ -336,12 +336,16 @@ ENGLISH = {
     "Tengo poca batería, llevame al cargador.": "My battery is low, take me to my charger.",
     "Me estoy quedando sin pilas...": "I'm running out of juice...",
 }
-_language = "es"  # the language of the last question: "es" or "en"
+LANGUAGE_FILE = os.path.expanduser("~/.cozmo_language")  # "es" or "en", written by language.sh
 
 
-def set_language(lang):
-    global _language
-    _language = lang
+def language():
+    """The language he hears and speaks: "es" or "en". Read on every use, so a change applies at once."""
+    try:
+        with open(LANGUAGE_FILE) as f:
+            return "en" if f.read().strip() == "en" else "es"
+    except OSError:
+        return "es"
 
 
 def voice(lang):
@@ -414,7 +418,7 @@ _voice = concurrent.futures.ThreadPoolExecutor(1)
 def say(cli, text, mood=""):
     """Speak. His mood ("feliz", see MOODS) shows as his eyes, which stay SCREEN_SECONDS after he
     stops talking; without one he talks with resting eyes."""
-    lang = _language
+    lang = language()
     if lang == "en":
         text = ENGLISH.get(text, text)  # a fixed line: its English version
     with _speaking, tempfile.NamedTemporaryFile(suffix=".wav") as f:  # answers and touch reactions take turns

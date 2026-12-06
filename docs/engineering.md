@@ -27,10 +27,9 @@ Wi-Fi access point that Cozmo creates. No computer or phone takes part.
    motor.
 3. **End of question**: the program measures sound energy. Your question starts after 0.4 s of
    speech and ends after 1 s of silence. His eyes then shrink into OpenAI's knot, which turns while he thinks.
-4. **Transcription**: Google speech recognition runs twice in parallel, as Argentine Spanish
-   (es-AR) and as US English (en-US). Google's Spanish confidence reads about 0.95 for any audio,
-   so common words of each language decide. The winner's up to 3 guesses go to the model, and his
-   voice and fixed lines switch to that language.
+4. **Transcription**: Google speech recognition runs in Argentine Spanish (es-AR) or US English
+   (en-US), the language set with `language.sh` (saved in `~/.cozmo_language`). Up to 3 guesses go
+   to the model. His voice and fixed lines use the same language.
 5. **Answer**: GPT-OSS 120B on Groq gets a persona prompt (his personality and rules, in
    `brain/persona.md`), the recent conversation and the saved notes. When it replies
    `BUSCAR: ...` (Spanish for "search"), the Pi asks again through Groq's built-in browser search
@@ -101,6 +100,7 @@ The hard problems came from physical limits, and the fixes live in code.
 | `touch.py` | Reactions to being picked up, dropped, shaken, turned over, low battery |
 | `brain/persona.md` | His personality and answer rules (the Pi reads it on each question, so edits apply live) |
 | `run.sh` | Runs at boot: microphone gain, Wi-Fi watchdog, restart loop, log |
+| `language.sh` | Sets the language he hears and speaks: `es` or `en`, read on every question |
 | `install.sh` | One-command setup on the Pi: packages, code, models, Cozmo's Wi-Fi, microphone, Groq key, start at boot |
 
 ## Things to tune
